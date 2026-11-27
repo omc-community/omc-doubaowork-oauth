@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -181,26 +182,93 @@ func closeAllFlows() {
 	}
 }
 
-func qrPageURL(baseURL, flowID string) string {
+// qrPageURL builds the passive QR sign-in page URL without ever synthesizing
+// 127.0.0.1. Precedence:
+//  1. Configured public_base_url (absolute http(s) URL or root-relative prefix
+//     such as /api/v1/plugin-host or /cpa).
+//  2. Optional per-request metadata["public_base_url"] override.
+//  3. Non-loopback origin (plus any subpath prefix before /v0/management/ or
+//     /v8/management/) from req.BaseURL when CPA advertises a public address.
+//  4. Origin-agnostic root-relative /v0/resource/plugins/omc-doubaowork-oauth/qr?flow=<id>,
+//     so browsers on any domain, IP, or reverse proxy resolve against their
+//     current origin.
+func qrPageURL(baseURL string, metadata map[string]any, flowID string) string {
 	if pub := getConfig().PublicBaseURL; pub != "" {
-		return pub + resourcePrefix + "/qr?flow=" + flowID
+		return joinQRPageURL(pub, flowID)
 	}
-	if origin := baseOrigin(baseURL); origin != "" {
-		return origin + resourcePrefix + "/qr?flow=" + flowID
+	if metaBase := metadataPublicBaseURL(metadata); metaBase != "" {
+		return joinQRPageURL(metaBase, flowID)
 	}
-	return "http://127.0.0.1:8317" + resourcePrefix + "/qr?flow=" + flowID
+	if base := externalBaseFromCallback(baseURL); base != "" {
+		return joinQRPageURL(base, flowID)
+	}
+	return resourcePrefix + "/qr?flow=" + flowID
 }
 
-func baseOrigin(raw string) string {
+func joinQRPageURL(base, flowID string) string {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	if base == "" {
+		return resourcePrefix + "/qr?flow=" + flowID
+	}
+	if strings.HasSuffix(base, resourcePrefix) {
+		base = strings.TrimRight(strings.TrimSuffix(base, resourcePrefix), "/")
+	}
+	return base + resourcePrefix + "/qr?flow=" + flowID
+}
+
+func metadataPublicBaseURL(metadata map[string]any) string {
+	if len(metadata) == 0 {
+		return ""
+	}
+	raw, ok := metadata["public_base_url"].(string)
+	if !ok {
+		return ""
+	}
+	cleaned, ok := normalizePublicBaseURL(raw)
+	if !ok {
+		return ""
+	}
+	return cleaned
+}
+
+func externalBaseFromCallback(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return ""
 	}
 	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
 		return ""
 	}
-	return u.Scheme + "://" + u.Host
+	if isLoopbackOrUnspecifiedHost(u.Hostname()) {
+		return ""
+	}
+	basePath := ""
+	for _, marker := range []string{"/v8/management/", "/v0/management/"} {
+		if idx := strings.Index(u.Path, marker); idx >= 0 {
+			basePath = strings.TrimRight(u.Path[:idx], "/")
+			break
+		}
+	}
+	if basePath != "" {
+		if cleaned, ok := normalizePublicBaseURL(basePath); ok {
+			basePath = cleaned
+		} else {
+			basePath = ""
+		}
+	}
+	return u.Scheme + "://" + u.Host + basePath
+}
+
+func isLoopbackOrUnspecifiedHost(host string) bool {
+	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.IsLoopback() || ip.IsUnspecified()
+	}
+	return false
 }
 
 func validateLoginProvider(provider string) error {
@@ -267,7 +335,7 @@ func startLogin(req pluginapi.AuthLoginStartRequest, sender httpSender) (plugina
 
 	return pluginapi.AuthLoginStartResponse{
 		Provider:  credentialProvider,
-		URL:       qrPageURL(req.BaseURL, flowID),
+		URL:       qrPageURL(req.BaseURL, req.Metadata, flowID),
 		State:     state,
 		ExpiresAt: expires.UTC(),
 	}, nil

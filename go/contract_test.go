@@ -82,9 +82,33 @@ func TestConfigDefaultsAndValidation(t *testing.T) {
 		"client_version: 'bad version'",
 		"public_base_url: ftp://example.com",
 		"public_base_url: https://example.com/?a=1",
+		"public_base_url: https://example.com/#frag",
+		"public_base_url: https://user:pass@example.com",
+		"public_base_url: //evil.example.com",
+		"public_base_url: /../secret",
+		"public_base_url: /api//v1",
+		"public_base_url: /api/v1?x=1",
+		"public_base_url: cpa.example.com",
+		"public_base_url: javascript:alert(1)",
 	} {
 		if err := configure([]byte(bad)); err == nil {
 			t.Fatalf("accepted invalid config %q", bad)
+		}
+	}
+	for _, tc := range []struct {
+		raw  string
+		want string
+	}{
+		{"public_base_url: /api/v1/plugin-host\n", "/api/v1/plugin-host"},
+		{"public_base_url: /omc/api/v1/plugin-host/\n", "/omc/api/v1/plugin-host"},
+		{"public_base_url: /\n", ""},
+		{"public_base_url: https://omc.example.com/api/v1/plugin-host/\n", "https://omc.example.com/api/v1/plugin-host"},
+	} {
+		if err := configure([]byte(tc.raw)); err != nil {
+			t.Fatalf("configure(%q) error: %v", tc.raw, err)
+		}
+		if got := getConfig().PublicBaseURL; got != tc.want {
+			t.Fatalf("configure(%q) PublicBaseURL = %q, want %q", tc.raw, got, tc.want)
 		}
 	}
 	valid := "max_concurrency: 3\nclient_version: 2.39.0\npublic_base_url: https://omc.example.com/api/v1/plugin-host/\nexclude_models:\n  - doubao-auto\n"

@@ -45,7 +45,7 @@ Doubao Work 通过单个 OAuth 登录入口（`doubaowork`）完成登录，产�
 
 | 入口 | 登录标识 | 扫码页资源路径 | API 主机 |
 | --- | --- | --- | --- |
-| Doubao Work | `doubaowork` | `/v0/resource/plugins/omc-doubaowork-oauth/qr` | `https://www.doubao.com` |
+| Doubao Work | `doubaowork` | `/v0/resource/plugins/omc-doubaowork-oauth/login` · `/qr` | `https://www.doubao.com` |
 
 在支持逐入口元数据的面板（CPA v8.0.51+）上，该入口以独立卡片呈现，带自己的名称和图标。
 加载本插件需要 **CPA v8.0.49+**（schema 10 首次随该版本发布），独立的名称与图标需要
@@ -53,8 +53,12 @@ v8.0.51+。限流或风控挑战会在 **CPA v8.0.62+** 上冷却整个凭证；
 
 - 发起登录时自动完成桌面设备注册、获取 `ttwid`，并使用 `x-tt-passport-aid-sign` 签名请求
   Passport 登录二维码。
-- 扫码页面直接通过 CPA 内置插件资源路由提供，无需监听额外 TCP 端口或本地回调地址。页面内部使用
-  相对路径，兼容 CPA 直连、OMC `/api/v1/plugin-host` 代理以及反向代理子路径部署。
+- 扫码页面直接通过 CPA 内置插件资源路由提供，无需监听额外 TCP 端口或本地回调地址。由于豆包桌面端
+  Passport 流程不提供浏览器外链登录页（`scan-login` 仅限移动端 App 内部打开），插件绝不硬编码
+  `127.0.0.1`：`auth.login.start` 默认返回相对路径
+  `/v0/resource/plugins/omc-doubaowork-oauth/qr?flow=...`，同时提供静态内置登录页（`/login`），
+  在 Oh-My-CPA（点击「打开插件页面」）和 CPAMC 中均可直接适配任意域名、IP、反向代理和子路径，
+  开箱即用。
 - Passport 单次二维码约 60 秒过期；在 5 分钟登录窗口内，CPA 轮询时插件会自动静默刷新二维码。
 
 ## 面板无关
@@ -64,9 +68,10 @@ ABI 与管理 API 呈现。插件在 [Oh-My-CPA](https://github.com/WizisCool/oh
 中是一等公民，在 CPA 自带的 Management Center 或任何对接 CPA 管理 API 的面板中表现一致。
 
 OAuth 发起和轮询使用 CPA 原生受认证管理 API。公共插件资源仅提供静态图标（`logo.png`、
-`doubaowork.png`）、可选的 `omc.json` 描述声明，以及按 32 位随机十六进制活跃流程 ID
-寻址的被动只读视图（`/qr`、`/qr-image`、`/qr-status`）。这些路由绝不调用宿主回调、无法发起
-登录流程，也不暴露任何 Cookie、令牌或设备标识。
+`doubaowork.png`）、可选的 `omc.json` 描述声明、静态内置登录页外壳（`/login`，仅在用户主动
+点击后通过 CPA 受认证管理 API 发起流程），以及按 32 位随机十六进制活跃流程 ID 寻址的被动只读视图
+（`/qr`、`/qr-image`、`/qr-status`）。这些路由绝不调用宿主回调、不会在 `GET` 时发起登录流程，
+也不暴露任何 Cookie、令牌或设备标识。
 
 ## 功能
 
@@ -113,7 +118,7 @@ plugins:
 | --- | --- | --- | --- |
 | `max_concurrency` | 整数 | `1` | 每凭证 1–10 个并发对话请求（建议保持 `1` 以避免触发风控） |
 | `client_version` | 字符串 | `2.38.4` | 向 Passport 与模型目录接口声明的豆包 CLI 版本号 |
-| `public_base_url` | 字符串 | 空 | 可选 `http`/`https` 外部前缀，用于 CPA 位于反代或 OMC 后方时拼接扫码页链接 |
+| `public_base_url` | 字符串 | 空 | 可选 `http`/`https` 地址或根相对路径前缀（如 `/api/v1/plugin-host`、`/cpa`）；留空时返回相对路径 `/v0/resource/plugins/...` |
 | `exclude_models` | 数组 | `[]` | 可选的模型 ID 或上游模型键列表，在模型发现阶段隐藏 |
 
 ## 开发

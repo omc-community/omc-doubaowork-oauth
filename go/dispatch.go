@@ -95,7 +95,7 @@ func registration() any {
 					Name:        "public_base_url",
 					Type:        pluginapi.ConfigFieldTypeString,
 					Default:     "",
-					Description: "Optional public base URL (for example https://omc.example.com/api/v1/plugin-host) used to build the QR sign-in page link when CPA is behind a proxy.",
+					Description: "Optional http(s) base URL or root-relative prefix (for example /api/v1/plugin-host or https://cpa.example.com/cpa) prepended to the QR sign-in path. Leave empty to emit a relative /v0/resource/plugins/... URL that inherits the browser origin.",
 				},
 				{
 					Name:        "exclude_models",
@@ -200,6 +200,7 @@ func handleMethod(method string, raw []byte) (any, error) {
 			{"path": "/" + pluginLogo, "menu": "", "description": "Plugin sticker mark: the plugin's face in a store."},
 			{"path": "/" + doubaoWorkMark, "menu": "", "description": "Doubao Work provider mark for the sign-in entry."},
 			{"path": "/omc.json", "menu": "", "description": "Public, optional OMC plugin declaration."},
+			{"path": "/login", "menu": "Doubao Work", "description": "Embedded QR sign-in page for Doubao Work (works behind domains, IPs, reverse proxies, and OMC plugin-host)."},
 			{"path": "/qr", "menu": "", "description": "Passive QR sign-in page for an active Doubao Work login flow."},
 			{"path": "/qr-image", "menu": "", "description": "Passive PNG QR code image for an active Doubao Work login flow."},
 			{"path": "/qr-status", "menu": "", "description": "Passive status JSON for an active Doubao Work login flow."},

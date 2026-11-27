@@ -105,9 +105,18 @@ def smoke(library, version, descriptor):
             raise ValueError("native quota.describe must declare doubaowork")
         management = rpc("management.register", {})
         resources = management["resources"]
-        expected_paths = ["/logo.png", "/doubaowork.png", "/omc.json", "/qr", "/qr-image", "/qr-status"]
-        if [entry["path"] for entry in resources] != expected_paths or any(entry["menu"] for entry in resources) or management.get("routes"):
-            raise ValueError("native public resources must match the declared passive asset/QR routes with no menu")
+        expected_resources = [
+            ("/logo.png", ""),
+            ("/doubaowork.png", ""),
+            ("/omc.json", ""),
+            ("/login", "Doubao Work"),
+            ("/qr", ""),
+            ("/qr-image", ""),
+            ("/qr-status", ""),
+        ]
+        actual_resources = [(entry["path"], entry["menu"]) for entry in resources]
+        if actual_resources != expected_resources or management.get("routes"):
+            raise ValueError(f"native public resources mismatch: got {actual_resources}")
         prefix = f"/v0/resource/plugins/{PLUGIN_ID}"
         assets = {name: ((ROOT / "go" / "assets" / name).read_bytes(), content_type) for name, content_type in ASSETS}
         assets["omc.json"] = (descriptor, "application/json; charset=utf-8")
@@ -124,6 +133,20 @@ def smoke(library, version, descriptor):
                 if response["StatusCode"] != 405 or response["Headers"].get("Allow") != ["GET"] or response["Headers"].get("Location"):
                     raise ValueError("native static resource accepted a non-GET method")
                 probes += 1
+        login_path = f"{prefix}/login"
+        for query in ({}, {"state": ["forged-state"]}, {"flow": ["0" * 32]}):
+            response = rpc("management.handle", {"Method": "GET", "Path": login_path, "Query": query, "Headers": {"Authorization": ["Bearer synthetic"]}, "host_callback_id": "untrusted-callback"})
+            login_body = base64.b64decode(response["Body"], validate=True).decode("utf-8")
+            if response["StatusCode"] != 200 or response["Headers"].get("Content-Type") != ["text/html; charset=utf-8"] or response["Headers"].get("Location"):
+                raise ValueError("native /login page resource failed")
+            if "127.0.0.1" in login_body or "location.pathname" in login_body:
+                raise ValueError("native /login page contains forbidden loopback or location.pathname reference")
+            probes += 1
+        for method in ("", "get", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"):
+            response = rpc("management.handle", {"Method": method, "Path": login_path})
+            if response["StatusCode"] != 405 or response["Headers"].get("Allow") != ["GET"] or response["Headers"].get("Location"):
+                raise ValueError(f"native /login page accepted non-GET method {method}")
+            probes += 1
         for name in QR_RESOURCES:
             path = f"{prefix}/{name}"
             for query in ({}, {"flow": ["invalid"]}, {"flow": ["0" * 32]}):
@@ -136,7 +159,7 @@ def smoke(library, version, descriptor):
                 if response["StatusCode"] != 405 or response["Headers"].get("Allow") != ["GET"]:
                     raise ValueError(f"native QR resource {name} accepted non-GET method {method}")
                 probes += 1
-        for name in (*assets, *QR_RESOURCES, "doubaowork.PNG", "oauth-select", "oauth-start"):
+        for name in (*assets, "login", *QR_RESOURCES, "doubaowork.PNG", "oauth-select", "oauth-start"):
             path = f"{prefix}/{name}"
             paths = [path + "/", path + ".bak", path + "?state=inline", "/foreign" + path, f"{prefix}/subdir/{name}", f"{prefix}/../{name}", f"{prefix}/%2e/{name}", f"/v0/resource/plugins/other/{name}"]
             if name.startswith("oauth-"):

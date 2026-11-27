@@ -192,8 +192,11 @@ func TestStartAndPollQRLoginLifecycle(t *testing.T) {
 		t.Fatalf("unexpected startResp: %#v", startResp)
 	}
 	u, err := url.Parse(startResp.URL)
-	if err != nil || u.Host != "127.0.0.1:8317" || u.Path != resourcePrefix+"/qr" {
-		t.Fatalf("unexpected QR URL: %s", startResp.URL)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.Path != resourcePrefix+"/qr" {
+		t.Fatalf("unexpected QR URL for loopback BaseURL: %s", startResp.URL)
+	}
+	if strings.Contains(startResp.URL, "127.0.0.1") {
+		t.Fatalf("QR URL must not hardcode loopback address: %s", startResp.URL)
 	}
 	flowID := u.Query().Get("flow")
 	if len(flowID) != 32 {
@@ -353,5 +356,108 @@ func TestRefreshCredentialAndExpired(t *testing.T) {
 	}, expiredSender)
 	if _, ok := err.(*expiredError); !ok {
 		t.Fatalf("expected *expiredError, got %T: %v", err, err)
+	}
+}
+
+func TestQRPageURLResolutionAndProxySafety(t *testing.T) {
+	t.Cleanup(func() { _ = configure(nil) })
+	flowID := strings.Repeat("a", 32)
+	wantRel := resourcePrefix + "/qr?flow=" + flowID
+
+	// Default with loopback or empty BaseURL never emits 127.0.0.1/localhost.
+	for _, base := range []string{
+		"",
+		"http://127.0.0.1:8317/v8/management/oauth/callback",
+		"https://127.0.0.2:8317/v0/management/oauth-callback",
+		"http://localhost:8317/v8/management/oauth/callback",
+		"http://sub.localhost:8317/v8/management/oauth/callback",
+		"http://[::1]:8317/v8/management/oauth/callback",
+		"http://0.0.0.0:8317/v8/management/oauth/callback",
+	} {
+		if got := qrPageURL(base, nil, flowID); got != wantRel {
+			t.Fatalf("qrPageURL(%q) = %q, want %q", base, got, wantRel)
+		}
+	}
+
+	// Non-loopback host (domain, LAN IP, or reverse proxy subpath) is preserved.
+	for _, tc := range []struct {
+		base string
+		want string
+	}{
+		{"https://cpa.example.com/v8/management/oauth/callback", "https://cpa.example.com" + wantRel},
+		{"https://example.com/proxy/cpa/v8/management/oauth/callback", "https://example.com/proxy/cpa" + wantRel},
+		{"http://192.168.1.50:8317/v0/management/oauth-callback", "http://192.168.1.50:8317" + wantRel},
+	} {
+		if got := qrPageURL(tc.base, nil, flowID); got != tc.want {
+			t.Fatalf("qrPageURL(%q) = %q, want %q", tc.base, got, tc.want)
+		}
+	}
+
+	// Per-request metadata override works and rejects invalid values.
+	if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", map[string]any{"public_base_url": "/api/v1/plugin-host"}, flowID); got != "/api/v1/plugin-host"+wantRel {
+		t.Fatalf("metadata root-relative override = %q", got)
+	}
+	if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", map[string]any{"public_base_url": "//evil.example"}, flowID); got != wantRel {
+		t.Fatalf("invalid metadata override leaked: %q", got)
+	}
+
+	// Configured public_base_url supports root-relative prefixes, absolute URLs,
+	// and avoids duplicating resourcePrefix if already included.
+	for _, tc := range []struct {
+		cfg  string
+		want string
+	}{
+		{"public_base_url: /api/v1/plugin-host/\n", "/api/v1/plugin-host" + wantRel},
+		{"public_base_url: /omc/api/v1/plugin-host\n", "/omc/api/v1/plugin-host" + wantRel},
+		{"public_base_url: /\n", wantRel},
+		{"public_base_url: https://omc.example.com/api/v1/plugin-host/\n", "https://omc.example.com/api/v1/plugin-host" + wantRel},
+		{"public_base_url: https://cpa.example.com" + resourcePrefix + "\n", "https://cpa.example.com" + wantRel},
+	} {
+		if err := configure([]byte(tc.cfg)); err != nil {
+			t.Fatalf("configure(%q): %v", tc.cfg, err)
+		}
+		if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", nil, flowID); got != tc.want {
+			t.Fatalf("qrPageURL with %q = %q, want %q", tc.cfg, got, tc.want)
+		}
+	}
+}
+
+func TestStaticLoginPluginPageIsPassiveAndHostSafe(t *testing.T) {
+	resp, err := handleManagementResource(pluginapi.ManagementRequest{
+		Method: http.MethodGet,
+		Path:   resourcePrefix + "/login",
+	})
+	if err != nil {
+		t.Fatalf("handleManagementResource(/login): %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || resp.Headers.Get("Content-Type") != "text/html; charset=utf-8" {
+		t.Fatalf("login page status=%d type=%q", resp.StatusCode, resp.Headers.Get("Content-Type"))
+	}
+	body := string(resp.Body)
+	for _, mustContain := range []string{
+		"./doubaowork.png",
+		"./qr-image?flow=",
+		"./qr-status?flow=",
+		"../../../../v8/management/oauth/auth-url?provider=doubaowork",
+		"../../../../v8/management/oauth/status",
+		"../../../../v0/management/doubaowork-auth-url",
+		"../../../../v0/management/get-auth-status",
+	} {
+		if !strings.Contains(body, mustContain) {
+			t.Fatalf("login page missing %q", mustContain)
+		}
+	}
+	for _, forbidden := range []string{"127.0.0.1", "localhost", "location.pathname"} {
+		if strings.Contains(body, forbidden) {
+			t.Fatalf("login page must not contain %q", forbidden)
+		}
+	}
+
+	nonGet, err := handleManagementResource(pluginapi.ManagementRequest{
+		Method: http.MethodPost,
+		Path:   resourcePrefix + "/login",
+	})
+	if err != nil || nonGet.StatusCode != http.StatusMethodNotAllowed || nonGet.Headers.Get("Allow") != http.MethodGet {
+		t.Fatalf("POST /login = %d allow=%q err=%v", nonGet.StatusCode, nonGet.Headers.Get("Allow"), err)
 	}
 }
