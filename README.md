@@ -45,9 +45,9 @@ Doubao Work signs in through a single OAuth entry (`doubaowork`) producing
 `"type": "doubaowork"` credentials. Every request runs over native HTTP inside
 CPA using the persisted Passport cookies and desktop device identity.
 
-| Entry | Login identifier | Sign-in resources | API host |
+| Entry | Login identifier | Default sign-in URL | API host |
 | --- | --- | --- | --- |
-| Doubao Work | `doubaowork` | `/v0/resource/plugins/omc-doubaowork-oauth/login` · `/qr` | `https://www.doubao.com` |
+| Doubao Work | `doubaowork` | `https://omc-community.github.io/omc-doubaowork-oauth/qr/` | `https://www.doubao.com` |
 
 On a panel that renders per-entry metadata (CPA v8.0.51+) the entry appears as
 its own card with its own name and mark. Loading the plugin needs **CPA
@@ -57,31 +57,34 @@ on **CPA v8.0.62+**; an older host cools only the reporting model.
 
 - Starting a login registers a desktop device, obtains `ttwid`, and fetches a
   Passport QR code signed with `x-tt-passport-aid-sign`.
-- The QR page is served through CPA's built-in resource route with no extra TCP
-  port and no local callback listener. Because Doubao's desktop Passport flow
-  has no external browser login page (`scan-login` is mobile-only), the plugin
-  never hardcodes `127.0.0.1`: `auth.login.start` emits a root-relative
-  `/v0/resource/plugins/omc-doubaowork-oauth/qr?flow=...` URL by default, and
-  the plugin also registers an embedded static login page (`/login`) that runs
-  directly inside Oh-My-CPA (`Open plugin page`) and CPAMC across any domain,
-  IP, reverse proxy, or subpath without extra configuration.
-- Individual Passport QR tokens expire every 60 seconds and refresh silently
-  while CPA polls during the 5-minute sign-in window.
+- Because Doubao's desktop Passport flow (`aid=1072024`) has no external web
+  consent page (`scan-login` is mobile-only), `auth.login.start` returns an
+  external `https://` link to this repository's static GitHub Pages viewer with
+  the official ByteDance QR PNG placed strictly in the URL fragment
+  (`#exp=...&img=...`). Per RFC 3986, URL fragments are never sent to any HTTP
+  server or in `Referer` headers; the viewer decodes the QR locally in the
+  browser and clears the fragment from the address bar immediately. This works
+  out of the box behind Oh-My-CPA, CPAMC, reverse proxies, custom domains,
+  LAN/Tailscale IPs, Docker, and cross-device copy-paste — with zero `127.0.0.1`
+  hardcoding and no sidebar menu entry.
+- For offline or intranet deployments that cannot reach GitHub Pages, setting
+  `public_base_url` switches to CPA's passive self-hosted `/qr` resource route
+  with 5-minute automatic 60-second QR refresh.
 
 ## Panel-agnostic by design
 
 Everything user-facing is rendered by the host: the OAuth card, config fields,
 static assets and quota views all go through CPA's plugin ABI and management
-API. The plugin is first-class in [Oh-My-CPA](https://github.com/WizisCool/oh-my-cpa)
-and works the same in CPA's own Management Center or any other panel that speaks
-CPA's management API.
+API. The plugin registers no sidebar menu entry (`menu: ""` on every resource),
+is first-class in [Oh-My-CPA](https://github.com/WizisCool/oh-my-cpa), and works
+the same in CPA's own Management Center or any other panel that speaks CPA's
+management API.
 
 OAuth starts and polling use CPA's authenticated management API. Public plugin
 resources serve only static marks (`logo.png`, `doubaowork.png`), the optional
-`omc.json` description declaration, the static embedded login shell (`/login`,
-which starts a flow only on an explicit click through CPA's authenticated
-management API), and passive read-only views (`/qr`, `/qr-image`, `/qr-status`)
-keyed by an unguessable 32-hex active flow ID. Those routes never invoke host
+`omc.json` description declaration, and optional passive read-only QR views
+(`/qr`, `/qr-image`, `/qr-status`) that stay 404 unless `public_base_url` is
+configured and a self-hosted flow is active. Those routes never invoke host
 callbacks, never start a flow on `GET`, and never expose cookies, tokens or
 device identifiers.
 
@@ -141,7 +144,7 @@ Releases are created by GitHub Actions whenever a `v*` tag is pushed.
 | --- | --- | --- | --- |
 | `max_concurrency` | integer | `1` | 1–10 simultaneous chat requests per credential (keep `1` to avoid risk controls) |
 | `client_version` | string | `2.38.4` | Doubao CLI version announced to Passport and the model-catalog endpoint |
-| `public_base_url` | string | empty | Optional `http`/`https` base URL or root-relative prefix (e.g. `/api/v1/plugin-host` or `/cpa`) prepended to the QR link; empty emits a relative `/v0/resource/plugins/...` path |
+| `public_base_url` | string | empty | Optional self-hosted `http(s)` base URL or root-relative prefix (e.g. `https://cpa.internal` or `/api/v1/plugin-host`) for offline/intranet `/qr`; leave empty for the default external QR page |
 | `exclude_models` | array | `[]` | Optional model IDs or upstream keys to hide from model discovery |
 
 ## Development
@@ -197,6 +200,7 @@ assets/logo.png          Plugin sticker: the plugin's face in a store
 assets/doubaowork.png    Doubao Work mark for the sign-in entry
 go/                      Go/cgo plugin implementation and tests
 go/assets/               Embedded artwork and the omc.json declaration
+pages/                   Static GitHub Pages client-side QR viewer
 docs/USAGE.md            Operator installation and usage guide
 ```
 

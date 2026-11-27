@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -21,9 +20,21 @@ import (
 )
 
 const (
-	// signInTimeout is the overall browser QR sign-in window. Individual Doubao
-	// QR tokens expire every ~60s and are refreshed transparently during polling.
+	// externalQRViewerURL is the zero-config, pure client-side static QR page
+	// published from this repository on GitHub Pages. The QR PNG is passed in
+	// the URL fragment (#exp=...&img=...), which browsers never transmit over
+	// HTTP or in Referer headers, so it works behind any reverse proxy, domain,
+	// LAN/Tailscale IP, OMC console, or cross-device copy-paste.
+	externalQRViewerURL = "https://omc-community.github.io/omc-doubaowork-oauth/qr/"
+
+	// signInTimeout is the overall self-hosted QR sign-in window (when
+	// public_base_url is explicitly configured). Individual Doubao QR tokens
+	// expire every ~60s and refresh transparently during polling.
 	signInTimeout = 5 * time.Minute
+
+	// externalSignInTimeout bounds default external-viewer flows: 60s to scan
+	// plus up to 60s confirmation grace after scanning in the Doubao app.
+	externalSignInTimeout = 2 * time.Minute
 
 	// qrRefreshMargin triggers a silent QR refresh before Passport expires the
 	// current 60s token so the user always sees a scannable code.
@@ -93,6 +104,7 @@ func aidSign(aid, path, appKey string, now time.Time) (string, string) {
 type qrLoginFlow struct {
 	mu           sync.Mutex
 	id           string
+	selfHosted   bool
 	deviceID     string
 	installID    string
 	qrToken      string
@@ -153,6 +165,9 @@ func snapshotFlow(id string) (flowSnapshot, bool) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if !f.selfHosted {
+		return flowSnapshot{}, false
+	}
 	if nowFunc().Unix() >= f.flowExpireAt && f.doneAt.IsZero() {
 		return flowSnapshot{}, false
 	}
@@ -182,27 +197,28 @@ func closeAllFlows() {
 	}
 }
 
-// qrPageURL builds the passive QR sign-in page URL without ever synthesizing
-// 127.0.0.1. Precedence:
-//  1. Configured public_base_url (absolute http(s) URL or root-relative prefix
-//     such as /api/v1/plugin-host or /cpa).
-//  2. Optional per-request metadata["public_base_url"] override.
-//  3. Non-loopback origin (plus any subpath prefix before /v0/management/ or
-//     /v8/management/) from req.BaseURL when CPA advertises a public address.
-//  4. Origin-agnostic root-relative /v0/resource/plugins/omc-doubaowork-oauth/qr?flow=<id>,
-//     so browsers on any domain, IP, or reverse proxy resolve against their
-//     current origin.
-func qrPageURL(baseURL string, metadata map[string]any, flowID string) string {
+// qrLoginURL builds the user-facing QR sign-in URL.
+//
+// By default (when public_base_url is unset), it returns an external HTTPS link
+// to this repository's static GitHub Pages viewer with the official ByteDance
+// QR PNG encoded strictly in the URL fragment (#exp=...&img=...). Per RFC 3986,
+// URL fragments are never sent over HTTP or in Referer headers, so the link
+// works out of the box across Oh-My-CPA, CPAMC, reverse proxies, custom
+// domains, LAN/Tailscale IPs, Docker, and cross-device copy-paste without
+// hardcoding 127.0.0.1 or registering a sidebar menu.
+//
+// When public_base_url is explicitly configured (or passed per request in
+// metadata["public_base_url"]), it switches to the self-hosted passive /qr
+// route on CPA with 5-minute automatic QR refresh for offline/intranet setups.
+func qrLoginURL(metadata map[string]any, flowID string, qr qrCodeResult) (string, bool) {
 	if pub := getConfig().PublicBaseURL; pub != "" {
-		return joinQRPageURL(pub, flowID)
+		return joinQRPageURL(pub, flowID), true
 	}
 	if metaBase := metadataPublicBaseURL(metadata); metaBase != "" {
-		return joinQRPageURL(metaBase, flowID)
+		return joinQRPageURL(metaBase, flowID), true
 	}
-	if base := externalBaseFromCallback(baseURL); base != "" {
-		return joinQRPageURL(base, flowID)
-	}
-	return resourcePrefix + "/qr?flow=" + flowID
+	encoded := base64.RawURLEncoding.EncodeToString(qr.PNG)
+	return fmt.Sprintf("%s#exp=%d&img=%s", externalQRViewerURL, qr.ExpireAt, encoded), false
 }
 
 func joinQRPageURL(base, flowID string) string {
@@ -231,46 +247,6 @@ func metadataPublicBaseURL(metadata map[string]any) string {
 	return cleaned
 }
 
-func externalBaseFromCallback(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
-	}
-	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		return ""
-	}
-	if isLoopbackOrUnspecifiedHost(u.Hostname()) {
-		return ""
-	}
-	basePath := ""
-	for _, marker := range []string{"/v8/management/", "/v0/management/"} {
-		if idx := strings.Index(u.Path, marker); idx >= 0 {
-			basePath = strings.TrimRight(u.Path[:idx], "/")
-			break
-		}
-	}
-	if basePath != "" {
-		if cleaned, ok := normalizePublicBaseURL(basePath); ok {
-			basePath = cleaned
-		} else {
-			basePath = ""
-		}
-	}
-	return u.Scheme + "://" + u.Host + basePath
-}
-
-func isLoopbackOrUnspecifiedHost(host string) bool {
-	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
-	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsLoopback() || ip.IsUnspecified()
-	}
-	return false
-}
-
 func validateLoginProvider(provider string) error {
 	switch strings.ToLower(strings.TrimSpace(provider)) {
 	case "", credentialProvider, pluginStoreID:
@@ -281,7 +257,8 @@ func validateLoginProvider(provider string) error {
 }
 
 // startLogin registers a desktop device, acquires ttwid, requests a Passport QR
-// code, and publishes a passive in-memory flow URL for the user to scan.
+// code, and returns the external fragment QR link (or self-hosted /qr URL when
+// public_base_url is explicitly configured).
 func startLogin(req pluginapi.AuthLoginStartRequest, sender httpSender) (pluginapi.AuthLoginStartResponse, error) {
 	var out pluginapi.AuthLoginStartResponse
 	if req.Host.AuthDir == "" {
@@ -313,17 +290,26 @@ func startLogin(req pluginapi.AuthLoginStartRequest, sender httpSender) (plugina
 		return out, err
 	}
 
-	expires := now.Add(signInTimeout)
+	loginURL, selfHosted := qrLoginURL(req.Metadata, flowID, qr)
+	timeout := externalSignInTimeout
+	var flowPNG []byte
+	if selfHosted {
+		timeout = signInTimeout
+		flowPNG = qr.PNG
+	}
+
+	expires := now.Add(timeout)
 	state, err := sealState(key, loginState{Expires: expires.Unix(), Flow: flowBytes})
 	if err != nil {
 		return out, err
 	}
 	flow := &qrLoginFlow{
 		id:           flowID,
+		selfHosted:   selfHosted,
 		deviceID:     deviceID,
 		installID:    installID,
 		qrToken:      qr.Token,
-		qrPNG:        qr.PNG,
+		qrPNG:        flowPNG,
 		qrExpireAt:   qr.ExpireAt,
 		qrVersion:    1,
 		flowExpireAt: expires.Unix(),
@@ -335,15 +321,15 @@ func startLogin(req pluginapi.AuthLoginStartRequest, sender httpSender) (plugina
 
 	return pluginapi.AuthLoginStartResponse{
 		Provider:  credentialProvider,
-		URL:       qrPageURL(req.BaseURL, req.Metadata, flowID),
+		URL:       loginURL,
 		State:     state,
 		ExpiresAt: expires.UTC(),
 	}, nil
 }
 
 // pollLogin checks Passport QR scan status, silently refreshes expired 60s QR
-// tokens within the 5-minute login window, and builds the persisted credential
-// once the user confirms sign-in on their phone.
+// tokens for self-hosted flows, and builds the persisted credential once the
+// user confirms sign-in on their phone.
 func pollLogin(req pluginapi.AuthLoginPollRequest, sender httpSender) (pluginapi.AuthLoginPollResponse, error) {
 	pending := pluginapi.AuthLoginPollResponse{Status: pluginapi.AuthLoginStatusPending}
 	key, err := loadStateKey(req.Host.AuthDir)
@@ -388,8 +374,9 @@ func pollLogin(req pluginapi.AuthLoginPollRequest, sender httpSender) (pluginapi
 		}, nil
 	}
 
-	// Refresh QR proactively before its ~60s Passport token lapses.
-	if flow.qrToken == "" || (flow.qrExpireAt > 0 && now.Unix() >= flow.qrExpireAt-int64(qrRefreshMargin.Seconds())) {
+	// Self-hosted flows refresh the QR proactively before its ~60s Passport token lapses.
+	// External static-viewer flows keep polling the original QR token so the code on screen matches.
+	if flow.selfHosted && (flow.qrToken == "" || (flow.qrExpireAt > 0 && now.Unix() >= flow.qrExpireAt-int64(qrRefreshMargin.Seconds()))) {
 		if err := refreshFlowQRLocked(sender, flow, now); err != nil {
 			return pending, nil
 		}
@@ -410,6 +397,13 @@ func pollLogin(req pluginapi.AuthLoginPollRequest, sender httpSender) (pluginapi
 
 	switch strings.ToLower(strings.TrimSpace(res.Status)) {
 	case "", "new", "waiting":
+		if !flow.selfHosted && flow.status != "scanned" && flow.qrExpireAt > 0 && now.Unix() >= flow.qrExpireAt+5 {
+			flow.finishLocked("error", "二维码已过期，请返回控制台点击重试生成新二维码。", now)
+			return pluginapi.AuthLoginPollResponse{
+				Status:  pluginapi.AuthLoginStatusError,
+				Message: "Doubao Work QR code expired; click Retry to generate a new QR code",
+			}, nil
+		}
 		flow.status = "pending"
 		flow.message = "等待手机豆包 App 扫码登录…"
 		return pending, nil
@@ -421,6 +415,13 @@ func pollLogin(req pluginapi.AuthLoginPollRequest, sender httpSender) (pluginapi
 			Message: "QR code scanned; confirm sign-in in the Doubao app",
 		}, nil
 	case "expired":
+		if !flow.selfHosted {
+			flow.finishLocked("error", "二维码已过期，请返回控制台点击重试生成新二维码。", now)
+			return pluginapi.AuthLoginPollResponse{
+				Status:  pluginapi.AuthLoginStatusError,
+				Message: "Doubao Work QR code expired; click Retry to generate a new QR code",
+			}, nil
+		}
 		if err := refreshFlowQRLocked(sender, flow, now); err != nil {
 			flow.finishLocked("error", "二维码刷新失败，请重新发起登录。", now)
 			return pluginapi.AuthLoginPollResponse{

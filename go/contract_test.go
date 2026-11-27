@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
@@ -134,5 +135,32 @@ func TestEmbeddedAssetsMatchPublished(t *testing.T) {
 		if !bytes.Equal(published, embedded) {
 			t.Fatalf("%s differs between assets/ and go/assets/", name)
 		}
+		img, err := png.Decode(bytes.NewReader(published))
+		if err != nil {
+			t.Fatalf("decode %s: %v", name, err)
+		}
+		b := img.Bounds()
+		for _, pt := range [][2]int{
+			{b.Min.X, b.Min.Y},
+			{b.Max.X - 1, b.Min.Y},
+			{b.Min.X, b.Max.Y - 1},
+			{b.Max.X - 1, b.Max.Y - 1},
+		} {
+			_, _, _, a := img.At(pt[0], pt[1]).RGBA()
+			if a != 0 {
+				t.Fatalf("%s corner (%d,%d) alpha = %d, want transparent rounded corner", name, pt[0], pt[1], a)
+			}
+		}
+	}
+	publishedMark, err := os.ReadFile(filepath.Join("..", "assets", doubaoWorkMark))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pagesMark, err := os.ReadFile(filepath.Join("..", "pages", "qr", doubaoWorkMark))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(publishedMark, pagesMark) {
+		t.Fatalf("%s differs between assets/ and pages/qr/", doubaoWorkMark)
 	}
 }

@@ -17,9 +17,9 @@ type config struct {
 	// ClientVersion is the Doubao CLI version sent to Passport and model-catalog
 	// endpoints so Doubao returns the full office model roster.
 	ClientVersion string `yaml:"client_version"`
-	// PublicBaseURL optionally prepends a full http(s) origin/path or a
-	// root-relative path prefix (such as /api/v1/plugin-host or /cpa) to the
-	// QR sign-in page URL when CPA is behind a reverse proxy or OMC host.
+	// PublicBaseURL optionally switches QR sign-in from the default static
+	// external QR viewer to CPA's self-hosted /qr resource prefixed by a full
+	// http(s) base URL or root-relative path (such as /api/v1/plugin-host).
 	PublicBaseURL string `yaml:"public_base_url"`
 	// ExcludeModels hides matching model IDs or keys from model discovery.
 	ExcludeModels []string `yaml:"exclude_models"`

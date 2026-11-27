@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -180,6 +181,10 @@ func TestStartAndPollQRLoginLifecycle(t *testing.T) {
 	})
 
 	authDir := t.TempDir()
+	// Configure explicit public_base_url to exercise self-hosted /qr auto-refresh lifecycle.
+	if err := configure([]byte("public_base_url: https://cpa.example.com\n")); err != nil {
+		t.Fatalf("configure public_base_url: %v", err)
+	}
 	startResp, err := startLogin(pluginapi.AuthLoginStartRequest{
 		Provider: credentialProvider,
 		BaseURL:  "http://127.0.0.1:8317/v8/management/oauth/callback",
@@ -192,8 +197,8 @@ func TestStartAndPollQRLoginLifecycle(t *testing.T) {
 		t.Fatalf("unexpected startResp: %#v", startResp)
 	}
 	u, err := url.Parse(startResp.URL)
-	if err != nil || u.Scheme != "" || u.Host != "" || u.Path != resourcePrefix+"/qr" {
-		t.Fatalf("unexpected QR URL for loopback BaseURL: %s", startResp.URL)
+	if err != nil || u.Scheme != "https" || u.Host != "cpa.example.com" || u.Path != resourcePrefix+"/qr" {
+		t.Fatalf("unexpected self-hosted QR URL: %s", startResp.URL)
 	}
 	if strings.Contains(startResp.URL, "127.0.0.1") {
 		t.Fatalf("QR URL must not hardcode loopback address: %s", startResp.URL)
@@ -359,105 +364,172 @@ func TestRefreshCredentialAndExpired(t *testing.T) {
 	}
 }
 
-func TestQRPageURLResolutionAndProxySafety(t *testing.T) {
+func TestExternalStaticQRLoginDefaultAndExpiry(t *testing.T) {
+	t.Cleanup(func() {
+		closeAllFlows()
+		nowFunc = time.Now
+		_ = configure(nil)
+	})
+	_ = configure(nil)
+	baseNow := time.Date(2026, 11, 28, 5, 0, 0, 0, time.UTC)
+	nowFunc = func() time.Time { return baseNow }
+
+	qrPNG := []byte("\x89PNG\r\n\x1a\nexternal-qr-payload")
+	pollStatus := "new"
+	sender := fakeSender(func(req pluginapi.HTTPRequest) (pluginapi.HTTPResponse, error) {
+		switch {
+		case strings.Contains(req.URL, deviceRegisterPath):
+			return pluginapi.HTTPResponse{StatusCode: 200, Body: []byte(`{"device_id_str":"788764693394328","install_id_str":"788764692595624"}`)}, nil
+		case strings.Contains(req.URL, ttwidRegisterPath):
+			return pluginapi.HTTPResponse{StatusCode: 200, Body: []byte(`{"status_code":0}`)}, nil
+		case strings.Contains(req.URL, passportGetQRPath):
+			body, _ := json.Marshal(map[string]any{
+				"message": "success",
+				"data": map[string]any{
+					"qrcode":      "data:image/png;base64," + base64.StdEncoding.EncodeToString(qrPNG),
+					"token":       "ext-tok-1",
+					"expire_time": baseNow.Unix() + 60,
+				},
+			})
+			return pluginapi.HTTPResponse{StatusCode: 200, Body: body}, nil
+		case strings.Contains(req.URL, passportCheckQRPath):
+			return pluginapi.HTTPResponse{StatusCode: 200, Body: []byte(`{"data":{"status":"` + pollStatus + `"}}`)}, nil
+		default:
+			t.Fatalf("unexpected request: %s", req.URL)
+			return pluginapi.HTTPResponse{}, nil
+		}
+	})
+
+	authDir := t.TempDir()
+	startResp, err := startLogin(pluginapi.AuthLoginStartRequest{
+		Provider: credentialProvider,
+		BaseURL:  "http://127.0.0.1:8317/v8/management/oauth/callback",
+		Host:     pluginapi.HostConfigSummary{AuthDir: authDir},
+	}, sender)
+	if err != nil {
+		t.Fatalf("startLogin error: %v", err)
+	}
+	if !strings.HasPrefix(startResp.URL, externalQRViewerURL+"#") {
+		t.Fatalf("default startLogin URL = %q, want prefix %q", startResp.URL, externalQRViewerURL+"#")
+	}
+	if strings.Contains(startResp.URL, "127.0.0.1") || strings.Contains(startResp.URL, "/v0/resource/") {
+		t.Fatalf("default URL must be external HTTPS viewer, got %q", startResp.URL)
+	}
+	parsed, err := url.Parse(startResp.URL)
+	if err != nil {
+		t.Fatalf("parse external URL: %v", err)
+	}
+	frag, err := url.ParseQuery(parsed.Fragment)
+	if err != nil {
+		t.Fatalf("parse fragment: %v", err)
+	}
+	if frag.Get("exp") != "1795842060" {
+		t.Fatalf("fragment exp = %q, want 1795842060", frag.Get("exp"))
+	}
+	decodedPNG, err := base64.RawURLEncoding.DecodeString(frag.Get("img"))
+	if err != nil || !bytes.Equal(decodedPNG, qrPNG) {
+		t.Fatalf("decoded fragment PNG mismatch: err=%v got=%q", err, decodedPNG)
+	}
+
+	// External-mode flows must NOT expose anything on local /qr routes.
+	s, err := openState(mustLoadTestKey(t, authDir), startResp.State)
+	if err != nil {
+		t.Fatalf("openState: %v", err)
+	}
+	flowID := hex.EncodeToString(s.Flow)
+	for _, route := range []string{"/qr", "/qr-image", "/qr-status"} {
+		resp, _ := handleManagementResource(pluginapi.ManagementRequest{
+			Method: http.MethodGet,
+			Path:   resourcePrefix + route,
+			Query:  url.Values{"flow": {flowID}},
+		})
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("external flow exposed %s with status %d, want 404", route, resp.StatusCode)
+		}
+	}
+
+	// When Passport reports expired on an external flow, return an actionable error
+	// instead of silently rotating a QR code the static viewer cannot reload.
+	pollStatus = "expired"
+	p, err := pollLogin(pluginapi.AuthLoginPollRequest{
+		State: startResp.State,
+		Host:  pluginapi.HostConfigSummary{AuthDir: authDir},
+	}, sender)
+	if err != nil || p.Status != pluginapi.AuthLoginStatusError || !strings.Contains(p.Message, "Retry") {
+		t.Fatalf("expired external poll = %#v err=%v", p, err)
+	}
+}
+
+func mustLoadTestKey(t *testing.T, authDir string) []byte {
+	t.Helper()
+	key, err := loadStateKey(authDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+func TestQRLoginURLModesAndNoSidebarMenu(t *testing.T) {
 	t.Cleanup(func() { _ = configure(nil) })
 	flowID := strings.Repeat("a", 32)
 	wantRel := resourcePrefix + "/qr?flow=" + flowID
+	sampleQR := qrCodeResult{PNG: []byte("\x89PNG\r\n\x1a\ntest"), ExpireAt: 1795842060}
 
-	// Default with loopback or empty BaseURL never emits 127.0.0.1/localhost.
-	for _, base := range []string{
-		"",
-		"http://127.0.0.1:8317/v8/management/oauth/callback",
-		"https://127.0.0.2:8317/v0/management/oauth-callback",
-		"http://localhost:8317/v8/management/oauth/callback",
-		"http://sub.localhost:8317/v8/management/oauth/callback",
-		"http://[::1]:8317/v8/management/oauth/callback",
-		"http://0.0.0.0:8317/v8/management/oauth/callback",
-	} {
-		if got := qrPageURL(base, nil, flowID); got != wantRel {
-			t.Fatalf("qrPageURL(%q) = %q, want %q", base, got, wantRel)
-		}
+	// Default (public_base_url unset) always uses the external GitHub Pages viewer.
+	_ = configure(nil)
+	got, selfHosted := qrLoginURL(nil, flowID, sampleQR)
+	if selfHosted || !strings.HasPrefix(got, externalQRViewerURL+"#exp=1795842060&img=") {
+		t.Fatalf("default qrLoginURL = (%q, %v)", got, selfHosted)
 	}
 
-	// Non-loopback host (domain, LAN IP, or reverse proxy subpath) is preserved.
-	for _, tc := range []struct {
-		base string
-		want string
-	}{
-		{"https://cpa.example.com/v8/management/oauth/callback", "https://cpa.example.com" + wantRel},
-		{"https://example.com/proxy/cpa/v8/management/oauth/callback", "https://example.com/proxy/cpa" + wantRel},
-		{"http://192.168.1.50:8317/v0/management/oauth-callback", "http://192.168.1.50:8317" + wantRel},
-	} {
-		if got := qrPageURL(tc.base, nil, flowID); got != tc.want {
-			t.Fatalf("qrPageURL(%q) = %q, want %q", tc.base, got, tc.want)
-		}
+	// Per-request metadata override activates self-hosted mode when valid and ignores invalid values.
+	got, selfHosted = qrLoginURL(map[string]any{"public_base_url": "/api/v1/plugin-host"}, flowID, sampleQR)
+	if !selfHosted || got != "/api/v1/plugin-host"+wantRel {
+		t.Fatalf("metadata override = (%q, %v)", got, selfHosted)
+	}
+	got, selfHosted = qrLoginURL(map[string]any{"public_base_url": "//evil.example"}, flowID, sampleQR)
+	if selfHosted || !strings.HasPrefix(got, externalQRViewerURL+"#") {
+		t.Fatalf("invalid metadata leaked: (%q, %v)", got, selfHosted)
 	}
 
-	// Per-request metadata override works and rejects invalid values.
-	if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", map[string]any{"public_base_url": "/api/v1/plugin-host"}, flowID); got != "/api/v1/plugin-host"+wantRel {
-		t.Fatalf("metadata root-relative override = %q", got)
-	}
-	if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", map[string]any{"public_base_url": "//evil.example"}, flowID); got != wantRel {
-		t.Fatalf("invalid metadata override leaked: %q", got)
-	}
-
-	// Configured public_base_url supports root-relative prefixes, absolute URLs,
-	// and avoids duplicating resourcePrefix if already included.
+	// Configured public_base_url switches to self-hosted /qr and deduplicates resourcePrefix.
 	for _, tc := range []struct {
 		cfg  string
 		want string
 	}{
 		{"public_base_url: /api/v1/plugin-host/\n", "/api/v1/plugin-host" + wantRel},
 		{"public_base_url: /omc/api/v1/plugin-host\n", "/omc/api/v1/plugin-host" + wantRel},
-		{"public_base_url: /\n", wantRel},
 		{"public_base_url: https://omc.example.com/api/v1/plugin-host/\n", "https://omc.example.com/api/v1/plugin-host" + wantRel},
 		{"public_base_url: https://cpa.example.com" + resourcePrefix + "\n", "https://cpa.example.com" + wantRel},
 	} {
 		if err := configure([]byte(tc.cfg)); err != nil {
 			t.Fatalf("configure(%q): %v", tc.cfg, err)
 		}
-		if got := qrPageURL("http://127.0.0.1:8317/v8/management/oauth/callback", nil, flowID); got != tc.want {
-			t.Fatalf("qrPageURL with %q = %q, want %q", tc.cfg, got, tc.want)
+		got, selfHosted = qrLoginURL(nil, flowID, sampleQR)
+		if !selfHosted || got != tc.want {
+			t.Fatalf("qrLoginURL with %q = (%q, %v), want (%q, true)", tc.cfg, got, selfHosted, tc.want)
 		}
 	}
-}
 
-func TestStaticLoginPluginPageIsPassiveAndHostSafe(t *testing.T) {
-	resp, err := handleManagementResource(pluginapi.ManagementRequest{
+	// Verify management.register exposes zero sidebar menu items and /login is retired (404).
+	regRaw, err := handleMethod("management.register", nil)
+	if err != nil {
+		t.Fatalf("management.register: %v", err)
+	}
+	resources := regRaw.(map[string]any)["resources"].([]map[string]any)
+	for _, entry := range resources {
+		if entry["menu"] != "" {
+			t.Fatalf("resource %v must not declare a sidebar menu", entry)
+		}
+		if entry["path"] == "/login" {
+			t.Fatalf("retired /login route must not be registered")
+		}
+	}
+	retired, _ := handleManagementResource(pluginapi.ManagementRequest{
 		Method: http.MethodGet,
 		Path:   resourcePrefix + "/login",
 	})
-	if err != nil {
-		t.Fatalf("handleManagementResource(/login): %v", err)
-	}
-	if resp.StatusCode != http.StatusOK || resp.Headers.Get("Content-Type") != "text/html; charset=utf-8" {
-		t.Fatalf("login page status=%d type=%q", resp.StatusCode, resp.Headers.Get("Content-Type"))
-	}
-	body := string(resp.Body)
-	for _, mustContain := range []string{
-		"./doubaowork.png",
-		"./qr-image?flow=",
-		"./qr-status?flow=",
-		"../../../../v8/management/oauth/auth-url?provider=doubaowork",
-		"../../../../v8/management/oauth/status",
-		"../../../../v0/management/doubaowork-auth-url",
-		"../../../../v0/management/get-auth-status",
-	} {
-		if !strings.Contains(body, mustContain) {
-			t.Fatalf("login page missing %q", mustContain)
-		}
-	}
-	for _, forbidden := range []string{"127.0.0.1", "localhost", "location.pathname"} {
-		if strings.Contains(body, forbidden) {
-			t.Fatalf("login page must not contain %q", forbidden)
-		}
-	}
-
-	nonGet, err := handleManagementResource(pluginapi.ManagementRequest{
-		Method: http.MethodPost,
-		Path:   resourcePrefix + "/login",
-	})
-	if err != nil || nonGet.StatusCode != http.StatusMethodNotAllowed || nonGet.Headers.Get("Allow") != http.MethodGet {
-		t.Fatalf("POST /login = %d allow=%q err=%v", nonGet.StatusCode, nonGet.Headers.Get("Allow"), err)
+	if retired.StatusCode != http.StatusNotFound {
+		t.Fatalf("GET /login status = %d, want 404", retired.StatusCode)
 	}
 }

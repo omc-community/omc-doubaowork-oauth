@@ -1,0 +1,37 @@
+name: Deploy QR Viewer to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "pages/**"
+      - "assets/doubaowork.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify QR viewer icon matches published asset
+        run: cmp -s assets/doubaowork.png pages/qr/doubaowork.png
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - id: deployment
+        uses: actions/deploy-pages@v4

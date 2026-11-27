@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>Doubao Work 登录</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --shadow: 0 12px 32px rgba(15, 23, 42, .08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #293548;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --ok: #4ade80;
+        --err: #f87171;
+        --shadow: 0 16px 40px rgba(0, 0, 0, .4);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+    .brand img { width: 34px; height: 34px; display: block; }
+    .brand h1 { font-size: 18px; margin: 0; font-weight: 600; }
+    .sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .qr-box {
+      width: 248px;
+      height: 248px;
+      margin: 0 auto 16px;
+      padding: 12px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .qr-box.empty { background: var(--surface); }
+    .qr-box img { width: 224px; height: 224px; display: block; border-radius: 8px; transition: opacity .2s ease, filter .2s ease; }
+    .qr-box.expired img { opacity: .22; filter: grayscale(1); }
+    .qr-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, .55);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .qr-box.expired .qr-overlay { display: flex; }
+    .status { font-size: 14px; font-weight: 500; min-height: 22px; margin: 0 0 14px; color: var(--accent); line-height: 1.5; }
+    .status.err { color: var(--err); }
+    .actions { display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
+    .actions.hidden { display: none; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: .88; }
+    .hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.6; }
+    .privacy { font-size: 11px; color: var(--muted); opacity: .85; margin: 12px 0 0; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <img src="./doubaowork.png" alt="Doubao Work">
+      <h1 id="title">豆包工作 · Doubao Work</h1>
+    </div>
+    <p id="sub" class="sub">打开手机「豆包」App 扫一扫二维码确认登录</p>
+    <div id="qrBox" class="qr-box empty">
+      <img id="qrImg" alt="Doubao Work Login QR Code" style="display:none">
+      <div id="qrOverlay" class="qr-overlay">二维码已过期</div>
+    </div>
+    <p id="status" class="status"></p>
+    <div id="actions" class="actions hidden">
+      <a id="saveBtn" class="btn" download="doubaowork-login-qr.png">保存二维码图片</a>
+    </div>
+    <p id="hint" class="hint">扫码并在手机端确认登录后，控制台会自动完成认证并保存凭证；如在手机浏览器打开，可长按或保存二维码后在豆包 App 从相册识别。</p>
+    <p id="privacy" class="privacy">此页面纯本地解析 URL 片段（#），二维码数据不会上传至任何服务器。</p>
+  </main>
+  <script>
+    (function () {
+      var isZh = String(navigator.language || "zh").toLowerCase().indexOf("zh") === 0;
+      var T = isZh ? {
+        title: "豆包工作 · Doubao Work",
+        sub: "打开手机「豆包」App 扫一扫二维码确认登录",
+        overlay: "二维码已过期",
+        save: "保存二维码图片",
+        remaining: function (s) { return "请在 " + s + " 秒内使用豆包 App 扫码确认登录"; },
+        ready: "请使用豆包 App 扫码确认登录",
+        expired: "二维码已过期，请返回控制台点击「重试」生成新二维码。",
+        invalid: "未检测到有效的登录二维码，请从控制台重新发起 Doubao Work 登录。",
+        hint: "扫码并在手机端确认登录后，控制台会自动完成认证并保存凭证；如在手机浏览器打开，可长按或保存二维码后在豆包 App 从相册识别。",
+        privacy: "此页面纯本地解析 URL 片段（#），二维码数据不会上传至任何服务器。"
+      } : {
+        title: "Doubao Work Sign-In",
+        sub: "Scan this QR code with the Doubao mobile app to confirm sign-in",
+        overlay: "QR Code Expired",
+        save: "Save QR Image",
+        remaining: function (s) { return "Scan with the Doubao app within " + s + "s"; },
+        ready: "Scan with the Doubao app to confirm sign-in",
+        expired: "QR code expired. Return to your console and click Retry for a new one.",
+        invalid: "No valid login QR code found. Start a new Doubao Work sign-in from your console.",
+        hint: "After confirming in the Doubao app, your console saves the credential automatically. On mobile, long-press or save the QR image and scan it from your photo library in the Doubao app.",
+        privacy: "Rendered 100% locally from the URL fragment (#); QR data is never sent to any server."
+      };
+
+      document.documentElement.lang = isZh ? "zh-CN" : "en";
+      document.title = T.title;
+      document.getElementById("title").textContent = T.title;
+      document.getElementById("sub").textContent = T.sub;
+      document.getElementById("qrOverlay").textContent = T.overlay;
+      document.getElementById("saveBtn").textContent = T.save;
+      document.getElementById("hint").textContent = T.hint;
+      document.getElementById("privacy").textContent = T.privacy;
+
+      var qrBox = document.getElementById("qrBox");
+      var qrImg = document.getElementById("qrImg");
+      var statusEl = document.getElementById("status");
+      var actionsEl = document.getElementById("actions");
+      var saveBtn = document.getElementById("saveBtn");
+
+      function showInvalid() {
+        qrBox.className = "qr-box empty";
+        qrImg.style.display = "none";
+        actionsEl.className = "actions hidden";
+        statusEl.textContent = T.invalid;
+        statusEl.className = "status err";
+      }
+
+      function decodePngBase64(raw) {
+        if (!raw || raw.length > 90000) return "";
+        var std = raw.replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(std)) return "";
+        while (std.length % 4 !== 0) std += "=";
+        try {
+          var bin = atob(std);
+          if (bin.length < 32 || bin.length > 65536) return "";
+          var magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+          for (var i = 0; i < magic.length; i++) {
+            if (bin.charCodeAt(i) !== magic[i]) return "";
+          }
+          return std;
+        } catch (e) {
+          return "";
+        }
+      }
+
+      var hash = window.location.hash ? window.location.hash.slice(1) : "";
+      var params = new URLSearchParams(hash);
+      var imgB64 = decodePngBase64(params.get("img") || "");
+      var expSec = parseInt(params.get("exp") || "0", 10);
+
+      // Scrub the QR payload from the browser address bar immediately.
+      try {
+        if (hash && window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      } catch (e) {}
+
+      if (!imgB64) {
+        showInvalid();
+        return;
+      }
+
+      var dataURL = "data:image/png;base64," + imgB64;
+      qrImg.src = dataURL;
+      qrImg.style.display = "block";
+      qrBox.className = "qr-box";
+      saveBtn.href = dataURL;
+      actionsEl.className = "actions";
+
+      if (!expSec || isNaN(expSec)) {
+        statusEl.textContent = T.ready;
+        return;
+      }
+
+      function tick() {
+        var left = Math.ceil(expSec - Date.now() / 1000);
+        if (left <= 0) {
+          qrBox.className = "qr-box expired";
+          actionsEl.className = "actions hidden";
+          statusEl.textContent = T.expired;
+          statusEl.className = "status err";
+          return;
+        }
+        statusEl.textContent = T.remaining(left);
+        statusEl.className = "status";
+        setTimeout(tick, 1000);
+      }
+      tick();
+    })();
+  </script>
+</body>
+</html>

@@ -28,10 +28,10 @@ plugins:
       enabled: true
       max_concurrency: 1
       client_version: "2.38.4"
-      # Optional http(s) base URL or root-relative prefix (for example
-      # /api/v1/plugin-host under OMC, or /cpa behind a subpath reverse proxy).
-      # Leave empty to emit a relative /v0/resource/plugins/... URL.
-      # public_base_url: "/api/v1/plugin-host"
+      # Optional self-hosted http(s) base URL or root-relative prefix for offline
+      # or intranet deployments (switches to CPA's passive /qr route).
+      # Leave empty (default) to use the zero-config static external QR viewer.
+      # public_base_url: "https://cpa.internal.example"
       # Optional list of model IDs or upstream keys to hide from discovery.
       # exclude_models:
       #   - doubao-auto
@@ -115,9 +115,9 @@ workflow when a `v*` tag is pushed.
 
 The plugin registers one OAuth login entry:
 
-| Entry identifier | Display name | Sign-in resources | API host |
+| Entry identifier | Display name | Default sign-in URL | API host |
 | --- | --- | --- | --- |
-| `doubaowork` | Doubao Work | `/v0/resource/plugins/omc-doubaowork-oauth/login` · `/qr` | `https://www.doubao.com` |
+| `doubaowork` | Doubao Work | `https://omc-community.github.io/omc-doubaowork-oauth/qr/` | `https://www.doubao.com` |
 
 Start a login through CPA's shared OAuth endpoint:
 
@@ -126,16 +126,17 @@ GET /v8/management/oauth/auth-url?provider=doubaowork
 ```
 
 The caller must supply the management key in the `Authorization: Bearer ...`
-header. Do not put the key in a URL. Open the URL returned by CPA in a browser
-and scan the QR code with the Doubao mobile app.
+header. Do not put the key in a URL. Open the external `https://` URL returned
+by CPA in a browser (on desktop or mobile, or copied to another device) and scan
+the QR code with the Doubao mobile app.
 
+The plugin registers no sidebar menu entry (`menu: ""` on every resource).
 Public plugin resources serve only the static `logo.png`, `doubaowork.png` and
-`omc.json` assets, the static embedded login shell (`/login`, which starts a
-flow only when the user clicks the button and calls CPA's authenticated
-management API), plus the passive read-only QR views (`/qr`, `/qr-image`,
-`/qr-status`) keyed by an active 32-hex flow ID. Unknown paths or inactive flows
-answer 404, non-GET requests answer 405, and those routes never invoke host
-callbacks or expose secrets.
+`omc.json` assets, plus optional passive read-only QR views (`/qr`, `/qr-image`,
+`/qr-status`) that stay 404 unless `public_base_url` is explicitly configured
+and a self-hosted flow is active. Unknown paths or inactive flows answer 404,
+non-GET requests answer 405, and those routes never invoke host callbacks or
+expose secrets.
 
 ### Flow
 
@@ -144,12 +145,16 @@ callbacks or expose secrets.
    code from `GET https://accounts.doubao.com/passport/web/get_qrcode/` signed
    with `x-tt-passport-aid-sign`.
 2. The plugin stores the active flow in memory keyed by a 16-byte random hex ID,
-   seals the flow ID and expiry into CPA's opaque state, and returns the passive
-   `/qr?flow=<id>` URL.
-3. Open the QR page and scan it with the Doubao mobile app. While CPA polls
-   `check_qrconnect`, the `/qr-status` view reflects `pending` → `scanned` →
-   `success` and automatically reloads `/qr-image` whenever a 60-second Passport
-   QR token is refreshed.
+   seals the flow ID and expiry into CPA's opaque state, and returns the external
+   `https://omc-community.github.io/omc-doubaowork-oauth/qr/#exp=...&img=...`
+   link by default (or the self-hosted `<public_base_url>/v0/resource/plugins/omc-doubaowork-oauth/qr?flow=<id>`
+   URL when `public_base_url` is configured).
+3. Open the QR page and scan it with the Doubao mobile app. CPA polls
+   `check_qrconnect` until confirmation. In default external mode, each QR code
+   lasts 60 seconds (click **Retry** in the panel if it expires); in self-hosted
+   `public_base_url` mode, `/qr-status` reflects `pending` → `scanned` →
+   `success` and automatically reloads `/qr-image` every 60 seconds during the
+   5-minute window.
 4. Once confirmed, the plugin absorbs the `.doubao.com` Passport session
    cookies, verifies the account with `GET /passport/account/info/v2/` (rejecting
    visitor accounts), and resolves `assistant_bot_id` and region via
@@ -158,8 +163,9 @@ callbacks or expose secrets.
    tokens and QR PNG bytes from memory.
 
 The opaque state CPA carries is sealed with AES-256-GCM under
-`<auth-dir>/.doubaowork-oauth-state.key` and expires after 5 minutes. Keep the
-auth directory private and writable.
+`<auth-dir>/.doubaowork-oauth-state.key` and expires after 2 minutes in default
+external mode (5 minutes in self-hosted mode). Keep the auth directory private
+and writable.
 
 Poll a pending flow with the state CPA returned:
 
@@ -177,50 +183,40 @@ also cleared when CPA quiesces or unloads the plugin.
 Doubao's desktop Passport sign-in (`aid=1072024`) only supports QR polling
 (`get_qrcode` + `check_qrconnect`) and does not offer an external desktop web
 consent page (`www.doubao.com/flow-account/scan-login` redirects desktop
-browsers to scan inside the Doubao mobile app). The plugin therefore serves the
-QR view passively through CPA's resource route.
+browsers to scan inside the Doubao mobile app).
 
-The plugin therefore offers two proxy-safe ways to display the QR code without
-hardcoding `127.0.0.1`:
-
-- **Embedded plugin login page (`/login`, recommended in Oh-My-CPA):** open
-  **Doubao Work** from the panel's plugin menu or click **Open plugin page** in
-  OMC's OAuth drawer. The page loads through the panel's own origin (including
-  OMC's `/api/v1/plugin-host` and subpath mounts) and uses relative paths to
-  call CPA's authenticated `/v8/management/oauth/*` APIs (falling back to v0),
-  so it works behind any domain, LAN/public IP, reverse proxy, or private Docker
-  network with zero `public_base_url` configuration.
-- **Direct `/qr` link from `auth.login.start`:** resolved in order without ever
-  synthesizing `127.0.0.1`:
-  1. Configured `public_base_url` (supports both full `http(s)://...` URLs and
-     origin-agnostic root-relative prefixes such as `/api/v1/plugin-host`,
-     `/omc/api/v1/plugin-host`, or `/cpa`).
-  2. Optional per-request `public_base_url` query/metadata parameter.
-  3. Non-loopback CPA `BaseURL` (preserving any subpath prefix ahead of
-     `/v8/management/` or `/v0/management/`).
-  4. Root-relative `/v0/resource/plugins/omc-doubaowork-oauth/qr?flow=<id>`,
-     which inherits the browser's current origin across localhost, LAN/public
-     IPs, custom domains and reverse proxies.
-
-If you prefer clicking the direct OAuth link inside Oh-My-CPA (before OMC
-rebases plugin resource OAuth URLs automatically) or behind a CPA subpath
-reverse proxy, set a root-relative `public_base_url` so no domain or IP is
-hardcoded:
+- **Default zero-config external QR viewer (recommended):** when
+  `public_base_url` is unset, `auth.login.start` returns an external HTTPS link
+  to `https://omc-community.github.io/omc-doubaowork-oauth/qr/#exp=<unix>&img=<base64url-png>`.
+  - Because `#fragment` data is never sent in HTTP requests or `Referer`
+    headers (RFC 3986), the QR PNG stays 100% client-side, the viewer executes
+    under `default-src 'none'` with zero network requests, and the fragment is
+    cleared from the browser address bar immediately on load.
+  - Works out of the box behind Oh-My-CPA, CPAMC, reverse proxies, custom
+    domains, LAN/Tailscale IPs, Docker, and cross-device copy-paste — without
+    hardcoding `127.0.0.1`, configuring `public_base_url`, or adding a sidebar
+    menu entry.
+  - Each ByteDance QR code is valid for 60 seconds; if it expires before
+    scanning, the panel reports the expiration and one click on **Retry**
+    generates a fresh QR code.
+- **Optional self-hosted `/qr` mode (offline / intranet):** if your browser
+  cannot reach GitHub Pages, or you prefer a 5-minute auto-refreshing QR page
+  served directly by CPA/OMC, set `public_base_url` in
+  `plugins.configs.omc-doubaowork-oauth` (supports both full `http(s)://...`
+  URLs and root-relative prefixes such as `/api/v1/plugin-host` or `/cpa`):
 
 ```yaml
 plugins:
   configs:
     omc-doubaowork-oauth:
       enabled: true
-      public_base_url: "/api/v1/plugin-host"
+      public_base_url: "https://cpa.internal.example"
 ```
 
-If you also copy and paste the QR link into another browser or device, set a
-full `https://...` URL (for example
-`https://omc.example.com/api/v1/plugin-host` or `https://cpa.example.com`).
 Because `/qr` references `./doubaowork.png`, `./qr-image` and `./qr-status`
-relatively with `credentials: "same-origin"`, the page works directly on CPA,
-through OMC's plugin host proxy, and behind authenticated reverse proxies.
+relatively with `credentials: "same-origin"`, self-hosted mode works directly
+on CPA, through OMC's `/api/v1/plugin-host` proxy, and behind authenticated
+subpath reverse proxies.
 
 ### Credential
 
@@ -336,11 +332,12 @@ Other behaviour worth knowing:
   library was replaced.
 - **QR page returns 404:** the login flow expired (5-minute limit), completed,
   was cancelled, or the plugin reloaded. Start a new login from the panel.
-- **QR link returns 404 under OMC or a subpath reverse proxy:** set
-  `public_base_url` under `plugins.configs.omc-doubaowork-oauth` to the mount
-  prefix (for example `"/api/v1/plugin-host"` under OMC, `"/cpa"` behind a
-  subpath proxy, or a full `https://...` URL if you copy the link to another
-  device).
+- **Browser cannot reach GitHub Pages in an offline/intranet network:** set
+  `public_base_url` under `plugins.configs.omc-doubaowork-oauth` to your
+  internal CPA URL (for example `"https://cpa.internal.example"`) or OMC proxy
+  prefix (`"/api/v1/plugin-host"`) to switch to the self-hosted `/qr` page.
+- **QR code expired before scanning:** Passport QR tokens last 60 seconds; click
+  **Retry** in the panel to generate a fresh QR link.
 - **`Doubao Work sign-in has expired; sign in again`:** the Passport session
   cookie expired or was revoked. Start a new QR sign-in.
 - **`captcha_required` / risk-control cooldown:** open
