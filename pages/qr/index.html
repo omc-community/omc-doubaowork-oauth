@@ -3,185 +3,1533 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var v = null;
+      try { v = localStorage.getItem("omc-qr-theme"); } catch (e) {}
+      if (v === "light" || v === "dark") {
+        var m = document.querySelector('meta[name="color-scheme"]');
+        if (m) m.content = v;
+        document.documentElement.dataset.theme = v;
+      }
+    })();
+  </script>
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-  <title>Doubao Work 登录</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <title>Doubao Work 登录 | Oh My CPA</title>
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f5f7fb;
-      --card: #ffffff;
-      --surface: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --ok: #16a34a;
-      --err: #dc2626;
-      --shadow: 0 12px 32px rgba(15, 23, 42, .08);
+
+      /* Raw OMC palette tokens (aligned with omc.junze.dev and Oh My CPA console) */
+      --bg-light: #f7f7f8;
+      --bg-dark: #0c0c0d;
+      --card-light: #fefefe;
+      --card-dark: #141416;
+      --raised-light: #ffffff;
+      --raised-dark: #1b1b1e;
+      --inset-light: #f1f1f3;
+      --inset-dark: #101012;
+      --fg-light: #1e1e20;
+      --fg-dark: #e6e6e7;
+      --fg-2-light: #4f4f53;
+      --fg-2-dark: #a9a9ad;
+      --muted-light: #6b6b70;
+      --muted-dark: #85858a;
+      --accent-light: #1c6ba3;
+      --accent-dark: #00a2fb;
+      --success-light: #059669;
+      --success-dark: #10b981;
+      --warning-light: #b45309;
+      --warning-dark: #f59e0b;
+      --danger-light: #dc2626;
+      --danger-dark: #ef4444;
+      --track-light: #dcdcde;
+      --track-dark: #2b2b2d;
+      --primary-bg-light: #1b1b1f;
+      --primary-bg-dark: #e9ebef;
+      --primary-hover-light: #2d2d34;
+      --primary-hover-dark: #ffffff;
+      --primary-active-light: #121215;
+      --primary-active-dark: #d5d8e0;
+      --primary-on-light: #fafafa;
+      --primary-on-dark: #111113;
+
+      /* Active semantic color tokens (light default + prefers-color-scheme fallback) */
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --raised: var(--raised-light);
+      --inset: var(--inset-light);
+      --fg: var(--fg-light);
+      --fg-2: var(--fg-2-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --success: var(--success-light);
+      --warning: var(--warning-light);
+      --danger: var(--danger-light);
+      --track: var(--track-light);
+      --primary-bg: var(--primary-bg-light);
+      --primary-bg-hover: var(--primary-hover-light);
+      --primary-bg-active: var(--primary-active-light);
+      --primary-on: var(--primary-on-light);
+
+      /* OMC concentric 5-step radius scale */
+      --radius-xs: 2px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 10px;
+      --radius-xl: 12px;
+
+      /* OMC typography stacks (zero external requests) */
+      --font-sans:
+        Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+        "Noto Sans CJK SC", sans-serif;
+      --font-mono:
+        "Sarasa Mono SC", "Berkeley Mono", "IBM Plex Mono", ui-monospace,
+        SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-land: cubic-bezier(0.2, 0, 0, 1);
+      --gutter: 20px;
+
+      accent-color: var(--accent);
+      scrollbar-color: var(--muted) var(--bg);
     }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]),
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]),
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b1120;
-        --card: #111827;
-        --surface: #1e293b;
-        --text: #f8fafc;
-        --muted: #94a3b8;
-        --border: #293548;
-        --accent: #3b82f6;
-        --accent-hover: #60a5fa;
-        --ok: #4ade80;
-        --err: #f87171;
-        --shadow: 0 16px 40px rgba(0, 0, 0, .4);
+      :root:not([data-theme="light"]) {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --raised: var(--raised-dark);
+        --inset: var(--inset-dark);
+        --fg: var(--fg-dark);
+        --fg-2: var(--fg-2-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --success: var(--success-dark);
+        --warning: var(--warning-dark);
+        --danger: var(--danger-dark);
+        --track: var(--track-dark);
+        --primary-bg: var(--primary-bg-dark);
+        --primary-bg-hover: var(--primary-hover-dark);
+        --primary-bg-active: var(--primary-active-dark);
+        --primary-on: var(--primary-on-dark);
       }
     }
-    * { box-sizing: border-box; }
+
+    :root[data-theme="dark"] {
+      --bg: var(--bg-dark);
+      --card: var(--card-dark);
+      --raised: var(--raised-dark);
+      --inset: var(--inset-dark);
+      --fg: var(--fg-dark);
+      --fg-2: var(--fg-2-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --success: var(--success-dark);
+      --warning: var(--warning-dark);
+      --danger: var(--danger-dark);
+      --track: var(--track-dark);
+      --primary-bg: var(--primary-bg-dark);
+      --primary-bg-hover: var(--primary-hover-dark);
+      --primary-bg-active: var(--primary-active-dark);
+      --primary-on: var(--primary-on-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --raised: light-dark(var(--raised-light), var(--raised-dark));
+        --inset: light-dark(var(--inset-light), var(--inset-dark));
+        --fg: light-dark(var(--fg-light), var(--fg-dark));
+        --fg-2: light-dark(var(--fg-2-light), var(--fg-2-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --success: light-dark(var(--success-light), var(--success-dark));
+        --warning: light-dark(var(--warning-light), var(--warning-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --track: light-dark(var(--track-light), var(--track-dark));
+        --primary-bg: light-dark(var(--primary-bg-light), var(--primary-bg-dark));
+        --primary-bg-hover: light-dark(var(--primary-hover-light), var(--primary-hover-dark));
+        --primary-bg-active: light-dark(var(--primary-active-light), var(--primary-active-dark));
+        --primary-on: light-dark(var(--primary-on-light), var(--primary-on-dark));
+      }
+    }
+
+    /* Derived OMC material edge/shadow system (edges are shadows, not harsh borders) */
+    body {
+      --shade: #0e0e0f;
+      --wash: color-mix(in srgb, var(--fg) 4.5%, transparent);
+      --hairline: color-mix(in srgb, var(--fg) 8%, transparent);
+      --edge-ring: color-mix(in srgb, var(--fg) 9%, transparent);
+      --lift-ring: color-mix(in srgb, var(--fg) 12%, transparent);
+      --fine-ring: color-mix(in srgb, var(--fg) 8%, transparent);
+      --accent-wash: color-mix(in srgb, var(--accent) 11%, transparent);
+      --accent-ring: color-mix(in srgb, var(--accent) 26%, transparent);
+      --secondary: color-mix(in srgb, var(--fg) 5.5%, var(--raised));
+      --secondary-hover: color-mix(in srgb, var(--fg) 8.5%, var(--raised));
+      --secondary-active: color-mix(in srgb, var(--fg) 12%, var(--raised));
+      --primary-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(0 0 0 / 0.16) 100%);
+      --edge-drop:
+        0 1px 1px color-mix(in srgb, var(--shade) 3%, transparent),
+        0 1px 3px color-mix(in srgb, var(--shade) 4%, transparent),
+        0 8px 20px -10px color-mix(in srgb, var(--shade) 10%, transparent);
+      --control-drop:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 80%, transparent),
+        0 1px 1px color-mix(in srgb, var(--shade) 5%, transparent),
+        0 1px 3px color-mix(in srgb, var(--shade) 4%, transparent);
+      --control-drop-hover:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 90%, transparent),
+        0 2px 4px color-mix(in srgb, var(--shade) 7%, transparent),
+        0 6px 12px -4px color-mix(in srgb, var(--shade) 10%, transparent);
+      --control-drop-active:
+        inset 0 1px 2px color-mix(in srgb, var(--shade) 11%, transparent);
+      --primary-drop:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 16%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--shade) 45%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--shade) 14%, transparent),
+        0 1px 2px color-mix(in srgb, var(--shade) 18%, transparent),
+        0 4px 12px -4px color-mix(in srgb, var(--shade) 26%, transparent);
+      --primary-drop-hover:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--shade) 45%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--shade) 18%, transparent),
+        0 2px 6px color-mix(in srgb, var(--shade) 20%, transparent),
+        0 8px 18px -4px color-mix(in srgb, var(--shade) 32%, transparent);
+      --primary-drop-active:
+        inset 0 1px 3px color-mix(in srgb, var(--shade) 45%, transparent),
+        0 1px 1px color-mix(in srgb, var(--shade) 10%, transparent);
+      --well-drop: inset 0 1px 2px color-mix(in srgb, var(--shade) 5%, transparent);
+
+      --shadow-edge: 0 0 0 1px var(--edge-ring), var(--edge-drop);
+      --shadow-control: 0 0 0 1px var(--fine-ring), var(--control-drop);
+      --shadow-control-hover: 0 0 0 1px var(--lift-ring), var(--control-drop-hover);
+      --shadow-control-active: 0 0 0 1px var(--fine-ring), var(--control-drop-active);
+      --shadow-well: inset 0 0 0 1px var(--fine-ring), var(--well-drop);
+      --shadow-focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) body,
+    :root[data-theme="dark"] body {
+      --shade: #000000;
+      --wash: color-mix(in srgb, var(--fg) 5.5%, transparent);
+      --hairline: color-mix(in srgb, var(--fg) 7%, transparent);
+      --edge-ring: color-mix(in srgb, var(--fg) 8%, transparent);
+      --lift-ring: color-mix(in srgb, var(--fg) 11%, transparent);
+      --fine-ring: color-mix(in srgb, var(--fg) 7%, transparent);
+      --accent-wash: color-mix(in srgb, var(--accent) 14%, transparent);
+      --accent-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+      --secondary: color-mix(in srgb, var(--fg) 6%, var(--card));
+      --secondary-hover: color-mix(in srgb, var(--fg) 10%, var(--card));
+      --secondary-active: color-mix(in srgb, var(--fg) 13%, var(--card));
+      --primary-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(0 0 0 / 0.04) 100%);
+      --edge-drop:
+        inset 0 1px 0 color-mix(in srgb, var(--fg) 4%, transparent),
+        0 1px 2px color-mix(in srgb, var(--shade) 32%, transparent),
+        0 6px 20px -6px color-mix(in srgb, var(--shade) 50%, transparent);
+      --control-drop:
+        inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent),
+        0 1px 2px color-mix(in srgb, var(--shade) 30%, transparent);
+      --control-drop-hover:
+        inset 0 1px 0 color-mix(in srgb, var(--fg) 9%, transparent),
+        0 2px 4px color-mix(in srgb, var(--shade) 36%, transparent),
+        0 6px 14px -4px color-mix(in srgb, var(--shade) 44%, transparent);
+      --control-drop-active:
+        inset 0 1px 2px color-mix(in srgb, var(--shade) 38%, transparent);
+      --primary-drop:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 92%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--shade) 14%, transparent),
+        0 0 0 1px color-mix(in srgb, #ffffff 18%, transparent),
+        0 1px 2px color-mix(in srgb, var(--shade) 45%, transparent),
+        0 6px 16px -6px color-mix(in srgb, var(--shade) 58%, transparent);
+      --primary-drop-hover:
+        inset 0 1px 0 #ffffff,
+        inset 0 -1px 0 color-mix(in srgb, var(--shade) 16%, transparent),
+        0 0 0 1px color-mix(in srgb, #ffffff 28%, transparent),
+        0 2px 6px color-mix(in srgb, var(--shade) 50%, transparent),
+        0 10px 22px -6px color-mix(in srgb, var(--shade) 64%, transparent);
+      --primary-drop-active:
+        inset 0 1px 3px color-mix(in srgb, var(--shade) 24%, transparent),
+        0 1px 1px color-mix(in srgb, var(--shade) 30%, transparent);
+      --well-drop: inset 0 1px 2px color-mix(in srgb, var(--shade) 28%, transparent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) body {
+        --shade: #000000;
+        --wash: color-mix(in srgb, var(--fg) 5.5%, transparent);
+        --hairline: color-mix(in srgb, var(--fg) 7%, transparent);
+        --edge-ring: color-mix(in srgb, var(--fg) 8%, transparent);
+        --lift-ring: color-mix(in srgb, var(--fg) 11%, transparent);
+        --fine-ring: color-mix(in srgb, var(--fg) 7%, transparent);
+        --accent-wash: color-mix(in srgb, var(--accent) 14%, transparent);
+        --accent-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+        --secondary: color-mix(in srgb, var(--fg) 6%, var(--card));
+        --secondary-hover: color-mix(in srgb, var(--fg) 10%, var(--card));
+        --secondary-active: color-mix(in srgb, var(--fg) 13%, var(--card));
+        --primary-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(0 0 0 / 0.04) 100%);
+        --edge-drop:
+          inset 0 1px 0 color-mix(in srgb, var(--fg) 4%, transparent),
+          0 1px 2px color-mix(in srgb, var(--shade) 32%, transparent),
+          0 6px 20px -6px color-mix(in srgb, var(--shade) 50%, transparent);
+        --control-drop:
+          inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent),
+          0 1px 2px color-mix(in srgb, var(--shade) 30%, transparent);
+        --control-drop-hover:
+          inset 0 1px 0 color-mix(in srgb, var(--fg) 9%, transparent),
+          0 2px 4px color-mix(in srgb, var(--shade) 36%, transparent),
+          0 6px 14px -4px color-mix(in srgb, var(--shade) 44%, transparent);
+        --control-drop-active:
+          inset 0 1px 2px color-mix(in srgb, var(--shade) 38%, transparent);
+        --primary-drop:
+          inset 0 1px 0 color-mix(in srgb, #ffffff 92%, transparent),
+          inset 0 -1px 0 color-mix(in srgb, var(--shade) 14%, transparent),
+          0 0 0 1px color-mix(in srgb, #ffffff 18%, transparent),
+          0 1px 2px color-mix(in srgb, var(--shade) 45%, transparent),
+          0 6px 16px -6px color-mix(in srgb, var(--shade) 58%, transparent);
+        --primary-drop-hover:
+          inset 0 1px 0 #ffffff,
+          inset 0 -1px 0 color-mix(in srgb, var(--shade) 16%, transparent),
+          0 0 0 1px color-mix(in srgb, #ffffff 28%, transparent),
+          0 2px 6px color-mix(in srgb, var(--shade) 50%, transparent),
+          0 10px 22px -6px color-mix(in srgb, var(--shade) 64%, transparent);
+        --primary-drop-active:
+          inset 0 1px 3px color-mix(in srgb, var(--shade) 24%, transparent),
+          0 1px 1px color-mix(in srgb, var(--shade) 30%, transparent);
+        --well-drop: inset 0 1px 2px color-mix(in srgb, var(--shade) 28%, transparent);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+      height: 100%;
+    }
+
     body {
       margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px 16px;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
       background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
     }
-    .card {
+
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, p, ol { margin: 0; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      padding: 0.08em 0.34em;
+      border-radius: var(--radius-sm);
+      background: var(--wash);
+      color: var(--fg);
+    }
+
+    :where(a:any-link, button):focus-visible {
+      outline: 2px solid transparent;
+      box-shadow: var(--shadow-focus);
+    }
+
+    @media (forced-colors: active) {
+      :where(a:any-link, button):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .b-ink { fill: var(--fg); }
+    .b-accent { fill: var(--accent); }
+
+    /* ── Topbar (aligned with omc.junze.dev) ───────────────────────────────── */
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: saturate(1.4) blur(14px);
+      -webkit-backdrop-filter: saturate(1.4) blur(14px);
+      box-shadow: 0 1px 0 var(--hairline);
+    }
+
+    .topbar-inner {
       width: 100%;
-      max-width: 400px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px 24px;
-      text-align: center;
-      box-shadow: var(--shadow);
+      max-width: 960px;
+      height: 58px;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+      display: flex;
+      align-items: center;
+      gap: 16px;
     }
-    .brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
-    .brand img { width: 34px; height: 34px; display: block; }
-    .brand h1 { font-size: 18px; margin: 0; font-weight: 600; }
-    .sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
-    .qr-box {
-      width: 248px;
-      height: 248px;
-      margin: 0 auto 16px;
-      padding: 12px;
-      border-radius: 16px;
+
+    .brand-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 4px 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    .wordmark {
+      height: 16px;
+      width: auto;
+    }
+
+    .brand-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--hairline);
+      flex: none;
+    }
+
+    .brand-context {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .nav-links a {
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--fg-2);
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+
+    .nav-links a:hover {
+      color: var(--fg);
+      background: var(--wash);
+    }
+
+    .nav-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool {
+      min-width: 32px;
+      min-height: 32px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 7px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--fg-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        transform 180ms var(--ease-out),
+        background-color 180ms var(--ease-out),
+        color 180ms var(--ease-out),
+        box-shadow 200ms var(--ease-out);
+    }
+
+    .tool svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+    }
+
+    .tool:hover {
+      color: var(--fg);
+      background: var(--secondary);
+      box-shadow: var(--shadow-control);
+    }
+
+    .tool:active {
+      background: var(--secondary-active);
+      box-shadow: var(--shadow-control-active);
+      transform: translateY(0.5px) scale(0.96);
+    }
+
+    /* Two-state theme toggle icons & accessible action labels (CSS-driven, zero JS flicker) */
+    .icon-moon,
+    .if-dark {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-sun,
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .if-light,
+    :root[data-theme="dark"] .icon-sun,
+    :root[data-theme="dark"] .if-light {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .icon-moon,
+    :root[data-theme="dark"] .icon-moon {
+      display: block;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .if-dark,
+    :root[data-theme="dark"] .if-dark {
+      display: inline;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-sun,
+      :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .if-light {
+        display: none;
+      }
+
+      :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .icon-moon {
+        display: block;
+      }
+
+      :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .if-dark {
+        display: inline;
+      }
+    }
+
+    /* ── Main Auth Card ────────────────────────────────────────────────────── */
+
+    .main {
+      flex: 1 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px var(--gutter) 44px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 444px;
+      background: var(--card);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-edge);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 20px 22px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 0 var(--hairline);
+    }
+
+    .provider-logo {
+      width: 44px;
+      height: 44px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      background: var(--wash);
+      box-shadow: inset 0 0 0 1px var(--fine-ring);
+    }
+
+    .provider-logo img {
+      width: 38px;
+      height: 38px;
+      display: block;
+    }
+
+    .provider-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-row h1 {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--fg);
+    }
+
+    /* Authentic Oh My CPA PluginOriginBadge (mirrors OMC console Tag tone="accent") */
+    .omc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-wash);
+      box-shadow: inset 0 0 0 1px var(--accent-ring);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      transition: background-color 160ms var(--ease-out);
+    }
+
+    .omc-badge:hover {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .omc-badge svg {
+      width: 11px;
+      height: 11px;
+      flex: none;
+    }
+
+    .provider-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Recessed QR well */
+    .qr-well {
+      background: var(--inset);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-well);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .qr-pad {
+      width: 244px;
+      height: 244px;
+      padding: 10px;
+      border-radius: 8px;
       background: #ffffff;
-      border: 1px solid var(--border);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, #000000 8%, transparent),
+        0 2px 8px -2px color-mix(in srgb, #000000 14%, transparent);
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
     }
-    .qr-box.empty { background: var(--surface); }
-    .qr-box img { width: 224px; height: 224px; display: block; border-radius: 8px; transition: opacity .2s ease, filter .2s ease; }
-    .qr-box.expired img { opacity: .22; filter: grayscale(1); }
+
+    .qr-pad.empty {
+      background: var(--card);
+      box-shadow: inset 0 0 0 1px var(--fine-ring);
+    }
+
+    .qr-pad img {
+      width: 224px;
+      height: 224px;
+      display: block;
+      border-radius: var(--radius-sm);
+      transition: opacity 200ms var(--ease-out), filter 200ms var(--ease-out);
+    }
+
+    .qr-pad.expired img {
+      opacity: 0.18;
+      filter: grayscale(1);
+    }
+
+    .qr-empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 16px;
+      color: var(--muted);
+    }
+
+    .qr-pad.empty .qr-empty-state {
+      display: flex;
+    }
+
+    .qr-empty-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--wash);
+      box-shadow: inset 0 0 0 1px var(--fine-ring);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg-2);
+    }
+
+    .qr-empty-title {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--fg);
+      line-height: 1.4;
+    }
+
+    .qr-empty-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
     .qr-overlay {
       position: absolute;
       inset: 0;
       display: none;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      background: rgba(15, 23, 42, .55);
-      color: #ffffff;
+      gap: 6px;
+      padding: 18px;
+      text-align: center;
+      background: rgb(12 12 13 / 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #f4f4f5;
+    }
+
+    .qr-pad.expired .qr-overlay {
+      display: flex;
+    }
+
+    .qr-overlay-title {
       font-size: 14px;
       font-weight: 600;
-      line-height: 1.5;
+      line-height: 1.35;
     }
-    .qr-box.expired .qr-overlay { display: flex; }
-    .status { font-size: 14px; font-weight: 500; min-height: 22px; margin: 0 0 14px; color: var(--accent); line-height: 1.5; }
-    .status.err { color: var(--err); }
-    .actions { display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
-    .actions.hidden { display: none; }
-    .btn {
+
+    .qr-overlay-sub {
+      font-size: 12px;
+      color: #d4d4d8;
+      line-height: 1.45;
+    }
+
+    /* Status row + hairline countdown meter */
+    .status-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg-2);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-line.is-active { color: var(--fg); }
+    .status-line.is-warn { color: var(--warning); }
+    .status-line.is-err { color: var(--danger); }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex: none;
+      background: var(--muted);
+    }
+
+    .status-line.is-active .status-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-wash);
+    }
+
+    .status-line.is-warn .status-dot {
+      background: var(--warning);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 18%, transparent);
+    }
+
+    .status-line.is-err .status-dot {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 3px;
+      border-radius: var(--radius-xs);
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .meter-track[hidden] {
+      display: none;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: var(--radius-xs);
+      background: var(--accent);
+      transform-origin: left center;
+      transition: transform 900ms linear, background-color 220ms var(--ease-out);
+    }
+
+    .meter-fill.is-warn { background: var(--warning); }
+    .meter-fill.is-err { background: var(--danger); }
+
+    /* OMC ink buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .actions[hidden] {
+      display: none;
+    }
+
+    .button {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 38px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      text-decoration: none;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 16px;
+      gap: 8px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: var(--secondary);
+      color: var(--fg);
+      font-family: var(--font-sans);
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 550;
+      line-height: 1;
+      user-select: none;
       cursor: pointer;
+      box-shadow: var(--shadow-control);
+      transition:
+        transform 200ms var(--ease-out),
+        background-color 180ms var(--ease-out),
+        color 180ms var(--ease-out),
+        box-shadow 200ms var(--ease-out);
     }
-    .btn:hover { opacity: .88; }
-    .hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.6; }
-    .privacy { font-size: 11px; color: var(--muted); opacity: .85; margin: 12px 0 0; line-height: 1.5; }
+
+    .button svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+    }
+
+    .button:hover {
+      background-color: var(--secondary-hover);
+      box-shadow: var(--shadow-control-hover);
+      transform: translateY(-1px);
+    }
+
+    .button:active {
+      background-color: var(--secondary-active);
+      box-shadow: var(--shadow-control-active);
+      transform: translateY(0.5px) scale(0.985);
+      transition-duration: 90ms;
+      transition-timing-function: var(--ease-land);
+    }
+
+    .button.is-primary {
+      background-color: var(--primary-bg);
+      background-image: var(--primary-sheen);
+      color: var(--primary-on);
+      box-shadow: var(--primary-drop);
+    }
+
+    .button.is-primary:hover {
+      background-color: var(--primary-bg-hover);
+      box-shadow: var(--primary-drop-hover);
+    }
+
+    .button.is-primary:active {
+      background-color: var(--primary-bg-active);
+      box-shadow: var(--primary-drop-active);
+    }
+
+    /* Concise 2-step guide */
+    .steps {
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .steps li {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      font-size: 12.5px;
+      color: var(--fg-2);
+      line-height: 1.55;
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      border-radius: var(--radius-sm);
+      background: var(--wash);
+      box-shadow: inset 0 0 0 1px var(--fine-ring);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Local-only privacy footer inside card */
+    .privacy-bar {
+      padding: 12px 22px;
+      background: var(--inset);
+      box-shadow: inset 0 1px 0 var(--hairline);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .privacy-bar svg {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      margin-top: 2px;
+      color: var(--success);
+    }
+
+    /* ── Footer (aligned with omc.junze.dev) ───────────────────────────────── */
+
+    .footer {
+      padding: 20px 0 26px;
+      background: var(--bg);
+      box-shadow: 0 -1px 0 var(--hairline);
+      font-size: 12.5px;
+    }
+
+    .footer-inner {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 28px;
+    }
+
+    .footer-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .footer-brand .wordmark {
+      height: 13px;
+    }
+
+    .footer-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .footer-dot {
+      color: var(--hairline);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+    }
+
+    .footer-links a {
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      color: var(--fg-2);
+      border-radius: var(--radius-sm);
+      transition: color 140ms var(--ease-out);
+    }
+
+    .footer-links a:hover {
+      color: var(--fg);
+    }
+
+    /* ── Responsive & Pointer Ergonomics ───────────────────────────────────── */
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        height: 54px;
+        gap: 10px;
+      }
+
+      .nav-links,
+      .brand-sep,
+      .brand-context {
+        display: none;
+      }
+
+      .nav-tools {
+        margin-left: auto;
+      }
+
+      .main {
+        padding: 20px 14px 28px;
+        align-items: flex-start;
+      }
+
+      .card-head {
+        padding: 16px 16px 14px;
+      }
+
+      .card-body {
+        padding: 16px;
+      }
+
+      .privacy-bar {
+        padding: 11px 16px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .tool {
+        min-width: 38px;
+        min-height: 38px;
+      }
+
+      .button {
+        min-height: 44px;
+      }
+
+      .footer-links a {
+        min-height: 36px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="brand">
-      <img src="./doubaowork.png" alt="Doubao Work">
-      <h1 id="title">豆包工作 · Doubao Work</h1>
-    </div>
-    <p id="sub" class="sub">打开手机「豆包」App 扫一扫二维码确认登录</p>
-    <div id="qrBox" class="qr-box empty">
-      <img id="qrImg" alt="Doubao Work Login QR Code" style="display:none">
-      <div id="qrOverlay" class="qr-overlay">二维码已过期</div>
-    </div>
-    <p id="status" class="status"></p>
-    <div id="actions" class="actions hidden">
-      <a id="saveBtn" class="btn" download="doubaowork-login-qr.png">保存二维码图片</a>
-    </div>
-    <p id="hint" class="hint">扫码并在手机端确认登录后，控制台会自动完成认证并保存凭证；如在手机浏览器打开，可长按或保存二维码后在豆包 App 从相册识别。</p>
-    <p id="privacy" class="privacy">此页面纯本地解析 URL 片段（#），二维码数据不会上传至任何服务器。</p>
+  <header class="topbar">
+    <nav class="topbar-inner" aria-label="Oh My CPA">
+      <div class="brand-group">
+        <a id="brandHomeLink" class="brand-link" href="https://omc.junze.dev/zh/" target="_blank" rel="noopener noreferrer" aria-label="Oh My CPA 官网">
+          <svg class="wordmark" viewBox="74 131 875 148" width="875" height="148" aria-hidden="true">
+            <g class="b-ink" fill-rule="evenodd">
+              <path d="M 189.65 224.00 C 189.17 234.05 180.11 242.33 170.00 242.00 L 100.00 241.91 C 90.57 240.34 82.85 234.12 82.46 225.00 L 82.39 157.00 C 82.76 147.33 91.51 139.97 100.00 139.56 L 171.00 139.55 C 180.95 139.74 188.93 147.07 189.68 156.00 L 189.74 223.00 Z M 162.43 215.00 C 162.44 214.00 162.44 213.00 162.44 212.00 L 162.43 169.00 C 162.43 164.65 162.44 164.23 159.00 164.18 L 115.00 164.13 C 111.05 164.20 109.75 163.87 109.69 167.00 L 109.69 212.00 C 109.86 216.04 111.10 215.88 114.00 215.90 L 162.00 215.86 Z"/>
+              <path d="M 284.54 236.00 C 284.52 239.66 283.01 242.06 279.00 242.11 L 265.00 241.93 C 259.51 241.90 257.53 240.49 257.50 236.00 L 257.51 197.00 C 257.55 192.61 257.33 192.54 254.00 192.51 L 233.00 192.50 C 228.73 192.50 228.56 192.74 228.55 196.00 L 228.60 235.00 C 228.56 239.80 227.12 241.92 223.00 241.95 L 208.00 241.90 C 202.88 241.85 201.37 239.95 201.35 236.00 L 201.35 146.00 C 201.34 140.58 204.02 139.53 208.00 139.52 L 221.00 139.53 C 224.15 139.54 225.82 139.43 227.45 141.00 C 228.59 142.62 228.63 144.01 228.65 146.00 L 228.62 163.00 C 228.66 166.77 229.22 166.83 232.00 166.81 L 267.00 166.80 C 276.80 168.09 284.49 174.60 284.53 184.00 L 284.54 235.00 Z"/>
+              <path d="M 478.33 236.00 C 478.29 240.05 476.04 242.15 472.00 242.10 L 457.00 241.98 C 451.91 241.76 450.50 239.83 450.49 236.00 L 450.50 183.00 C 450.33 179.34 450.22 179.07 448.41 181.00 L 428.84 202.00 C 426.22 204.82 424.58 205.90 422.00 206.13 L 417.00 206.13 C 410.32 206.12 408.64 202.47 405.00 198.81 L 400.00 193.34 C 397.85 190.84 396.01 188.79 394.00 186.78 L 389.57 182.00 C 387.15 179.45 386.69 179.04 386.67 182.00 L 386.60 235.00 C 386.55 240.48 384.58 242.05 380.00 241.98 L 366.00 241.96 C 360.87 241.95 358.83 240.19 358.83 236.00 L 358.83 150.00 C 358.97 143.36 362.34 139.52 368.00 139.52 L 382.00 139.53 C 386.11 139.54 387.90 140.26 390.00 142.63 C 391.40 144.11 392.57 145.79 394.00 147.23 L 413.43 168.00 C 415.44 170.22 416.85 173.75 419.00 171.59 C 420.61 169.78 422.03 167.85 423.60 166.00 L 444.00 142.41 C 446.09 140.16 447.51 139.52 450.00 139.52 L 468.00 139.54 C 474.59 139.56 478.28 143.37 478.37 149.00 L 478.36 235.00 Z"/>
+              <path d="M 569.55 261.00 C 566.88 265.78 561.58 269.94 556.00 270.42 L 500.00 270.51 C 496.83 270.53 495.25 270.58 493.65 269.00 C 492.57 267.24 492.55 266.07 492.55 264.00 L 492.55 252.00 C 492.46 246.64 495.00 245.36 499.00 245.27 L 541.00 245.20 C 545.11 244.85 545.19 244.04 545.22 241.00 C 545.17 237.32 544.75 237.31 541.00 237.28 L 508.00 237.26 C 497.58 236.52 490.56 229.03 489.32 220.00 L 489.30 177.00 C 489.37 172.23 491.11 170.21 495.00 170.11 L 510.00 170.04 C 515.20 170.00 516.60 171.96 516.64 176.00 L 516.64 208.00 C 516.63 211.78 517.25 211.63 520.00 211.68 L 540.00 211.72 C 543.84 211.68 545.10 212.00 545.21 209.00 L 545.22 177.00 C 545.22 171.71 546.63 170.02 551.00 170.02 L 566.00 170.04 C 570.74 170.35 572.32 172.24 572.34 176.00 L 570.00 260.36 Z"/>
+            </g>
+            <g class="b-accent" fill-rule="evenodd">
+              <path d="M 342.41 198.00 C 342.41 202.57 340.00 206.34 335.00 206.37 L 309.00 206.35 C 303.26 206.39 300.40 203.65 300.34 199.00 L 300.32 188.00 C 300.35 182.28 303.37 180.00 308.00 179.91 L 334.00 179.94 C 339.99 180.20 342.37 183.05 342.43 188.00 L 342.43 197.00 Z"/>
+              <path d="M 626.96 198.00 C 626.88 203.18 624.36 206.31 619.00 206.37 L 596.00 206.35 C 590.35 206.32 587.50 203.56 587.45 199.00 L 587.47 189.00 C 587.39 182.92 589.88 180.32 595.00 180.00 L 618.00 179.95 C 624.39 180.17 626.83 182.71 626.94 188.00 L 626.92 197.00 Z"/>
+              <path d="M 726.00 242.00 L 661.00 242.07 C 650.46 241.96 640.76 233.81 640.42 224.00 L 640.41 158.00 C 640.73 147.86 649.23 140.23 658.00 139.30 L 726.00 139.20 C 731.24 139.33 732.48 140.95 732.50 145.00 L 732.51 158.00 C 732.48 162.86 730.82 164.63 727.00 164.64 L 671.00 164.64 C 668.03 164.75 667.68 165.01 667.68 167.00 L 667.74 212.00 C 667.80 215.78 668.21 216.19 671.00 216.12 L 725.00 216.17 C 730.39 216.06 732.41 217.67 732.49 222.00 L 732.52 235.00 C 732.51 240.07 730.80 241.96 726.50 242.00 Z"/>
+              <path d="M 771.45 236.00 C 771.42 239.54 770.01 242.11 766.00 242.11 L 750.00 242.11 C 745.18 241.89 743.87 239.55 743.74 236.00 L 743.70 146.00 C 743.67 140.70 745.85 139.24 750.00 139.20 L 816.00 139.22 C 826.20 140.39 834.81 148.41 835.32 158.00 L 835.33 192.00 C 834.44 202.29 826.27 210.66 817.00 211.70 L 775.00 211.74 C 771.29 211.75 771.45 212.26 771.44 215.00 L 771.45 235.00 Z M 807.53 185.00 C 807.55 184.00 807.56 183.00 807.57 182.00 L 807.58 169.00 C 807.53 165.27 807.69 164.79 805.00 164.68 L 775.00 164.62 C 771.23 164.65 771.46 165.27 771.45 168.00 L 771.45 181.00 C 771.46 185.51 771.54 185.66 775.00 185.68 L 807.00 185.68 Z"/>
+              <path d="M 940.60 236.00 C 940.56 239.98 939.32 242.06 935.00 242.06 L 919.00 242.06 C 914.07 241.76 913.13 239.68 913.13 236.00 L 913.20 216.00 C 913.06 212.37 912.55 211.89 910.00 211.83 L 877.00 211.73 C 873.33 211.82 873.45 212.25 873.44 215.00 L 873.43 235.00 C 873.43 239.71 871.91 241.80 868.00 242.01 L 852.00 242.02 C 847.21 241.94 845.91 239.41 845.87 236.00 L 845.80 161.00 C 846.20 156.77 847.80 153.95 850.00 151.65 L 858.00 143.43 C 860.95 140.63 863.60 139.59 867.00 139.29 L 921.00 139.21 C 926.08 139.75 929.51 141.26 932.62 144.00 L 939.50 153.00 C 940.72 155.02 940.53 156.81 940.59 158.00 L 940.62 235.00 Z M 909.00 185.69 C 911.79 185.63 913.15 186.03 913.22 183.00 L 913.17 168.00 C 913.07 164.64 912.25 164.65 910.00 164.65 L 877.00 164.63 C 873.23 164.66 873.43 165.26 873.43 168.00 L 873.44 181.00 C 873.44 185.51 873.54 185.66 877.00 185.67 L 908.00 185.70 Z"/>
+            </g>
+          </svg>
+        </a>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span id="brandContext" class="brand-context">OAuth 登录</span>
+      </div>
+
+      <div class="nav-links">
+        <a id="navDocs" href="https://omc.junze.dev/docs/zh/" target="_blank" rel="noopener noreferrer">文档</a>
+        <a id="navRegistry" href="https://github.com/omc-community/omc-plugins" target="_blank" rel="noopener noreferrer">插件源</a>
+      </div>
+
+      <div class="nav-tools">
+        <a id="navRepo" class="tool" href="https://github.com/omc-community/omc-doubaowork-oauth" target="_blank" rel="noopener noreferrer" aria-label="插件 GitHub 仓库">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
+          </svg>
+        </a>
+        <button id="langToggle" class="tool" type="button" aria-label="Switch language to English">EN</button>
+        <button id="themeToggle" class="tool" type="button">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span id="themeToDark" class="visually-hidden if-light">切换到深色主题</span>
+          <span id="themeToLight" class="visually-hidden if-dark">切换到浅色主题</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main">
+    <section class="auth-card" aria-labelledby="title">
+      <div class="card-head">
+        <span class="provider-logo" aria-hidden="true">
+          <img src="./doubaowork.png" alt="" width="38" height="38">
+        </span>
+        <div class="provider-meta">
+          <div class="title-row">
+            <h1 id="title">Doubao Work</h1>
+            <a id="omcBadge" class="omc-badge" href="https://github.com/omc-community/omc-plugins" target="_blank" rel="noopener noreferrer" aria-label="Oh My CPA 生态插件">
+              <svg viewBox="2 2 60 60" width="11" height="11" aria-hidden="true">
+                <path class="b-ink" d="M 13 2 H 51 A 11 11 0 0 1 62 13 V 30 H 47 V 19 A 2 2 0 0 0 45 17 H 19 A 2 2 0 0 0 17 19 V 45 A 2 2 0 0 0 19 47 H 26 V 62 H 13 A 11 11 0 0 1 2 51 V 13 A 11 11 0 0 1 13 2 Z"/>
+                <path class="b-accent" d="M 47 36 H 62 V 51 A 11 11 0 0 1 51 62 H 32 V 47 H 45 A 2 2 0 0 0 47 45 Z"/>
+              </svg>
+              <span>OMC</span>
+            </a>
+          </div>
+          <p id="sub" class="provider-sub">打开手机「豆包」App 扫一扫二维码确认登录</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="qr-well">
+          <div id="qrBox" class="qr-pad empty">
+            <img id="qrImg" alt="Doubao Work 登录二维码" width="224" height="224" style="display:none">
+            <div class="qr-empty-state" aria-hidden="true">
+              <span class="qr-empty-icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1"/>
+                  <rect x="14" y="3" width="7" height="7" rx="1"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1"/>
+                  <path d="M14 14h3v3h-3zM20 14v3h-1M14 20h3M20 20h.01"/>
+                </svg>
+              </span>
+              <span id="emptyTitle" class="qr-empty-title">等待控制台发起登录</span>
+              <span id="emptyDesc" class="qr-empty-desc">请在 Oh My CPA 控制台点击「开始 Doubao Work 登录」</span>
+            </div>
+            <div class="qr-overlay">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+              </svg>
+              <span id="qrOverlayTitle" class="qr-overlay-title">二维码已过期</span>
+              <span id="qrOverlaySub" class="qr-overlay-sub">返回控制台点击重试生成新二维码</span>
+            </div>
+          </div>
+
+          <div class="status-block">
+            <p id="status" class="status-line">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="statusText"></span>
+            </p>
+            <div id="meterTrack" class="meter-track" hidden>
+              <div id="meterFill" class="meter-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="actions" class="actions" hidden>
+          <a id="saveBtn" class="button is-primary" download="doubaowork-login-qr.png">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="saveBtnLabel">保存二维码图片</span>
+          </a>
+        </div>
+
+        <div id="emptyActions" class="actions" hidden>
+          <a id="repoActionBtn" class="button" href="https://github.com/omc-community/omc-doubaowork-oauth" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+            <span id="repoActionLabel">查看插件仓库与文档</span>
+          </a>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <span class="step-num" aria-hidden="true">1</span>
+            <span id="step1">使用手机「豆包」App 扫码并确认登录，Oh My CPA 控制台会自动完成认证并保存凭证。</span>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">2</span>
+            <span id="step2">如在手机浏览器打开，可点击上方按钮或长按保存二维码，再在豆包 App 从相册识别。</span>
+          </li>
+        </ol>
+      </div>
+
+      <div class="privacy-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <p id="privacy">此页面纯本地解析 URL 片段（<code>#</code>），二维码数据不会上传至任何服务器。</p>
+      </div>
+    </section>
+
+    <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a id="footerHomeLink" href="https://omc.junze.dev/zh/" target="_blank" rel="noopener noreferrer" aria-label="Oh My CPA 官网">
+          <svg class="wordmark" viewBox="74 131 875 148" width="875" height="148" aria-hidden="true">
+            <g class="b-ink" fill-rule="evenodd">
+              <path d="M 189.65 224.00 C 189.17 234.05 180.11 242.33 170.00 242.00 L 100.00 241.91 C 90.57 240.34 82.85 234.12 82.46 225.00 L 82.39 157.00 C 82.76 147.33 91.51 139.97 100.00 139.56 L 171.00 139.55 C 180.95 139.74 188.93 147.07 189.68 156.00 L 189.74 223.00 Z M 162.43 215.00 C 162.44 214.00 162.44 213.00 162.44 212.00 L 162.43 169.00 C 162.43 164.65 162.44 164.23 159.00 164.18 L 115.00 164.13 C 111.05 164.20 109.75 163.87 109.69 167.00 L 109.69 212.00 C 109.86 216.04 111.10 215.88 114.00 215.90 L 162.00 215.86 Z"/>
+              <path d="M 284.54 236.00 C 284.52 239.66 283.01 242.06 279.00 242.11 L 265.00 241.93 C 259.51 241.90 257.53 240.49 257.50 236.00 L 257.51 197.00 C 257.55 192.61 257.33 192.54 254.00 192.51 L 233.00 192.50 C 228.73 192.50 228.56 192.74 228.55 196.00 L 228.60 235.00 C 228.56 239.80 227.12 241.92 223.00 241.95 L 208.00 241.90 C 202.88 241.85 201.37 239.95 201.35 236.00 L 201.35 146.00 C 201.34 140.58 204.02 139.53 208.00 139.52 L 221.00 139.53 C 224.15 139.54 225.82 139.43 227.45 141.00 C 228.59 142.62 228.63 144.01 228.65 146.00 L 228.62 163.00 C 228.66 166.77 229.22 166.83 232.00 166.81 L 267.00 166.80 C 276.80 168.09 284.49 174.60 284.53 184.00 L 284.54 235.00 Z"/>
+              <path d="M 478.33 236.00 C 478.29 240.05 476.04 242.15 472.00 242.10 L 457.00 241.98 C 451.91 241.76 450.50 239.83 450.49 236.00 L 450.50 183.00 C 450.33 179.34 450.22 179.07 448.41 181.00 L 428.84 202.00 C 426.22 204.82 424.58 205.90 422.00 206.13 L 417.00 206.13 C 410.32 206.12 408.64 202.47 405.00 198.81 L 400.00 193.34 C 397.85 190.84 396.01 188.79 394.00 186.78 L 389.57 182.00 C 387.15 179.45 386.69 179.04 386.67 182.00 L 386.60 235.00 C 386.55 240.48 384.58 242.05 380.00 241.98 L 366.00 241.96 C 360.87 241.95 358.83 240.19 358.83 236.00 L 358.83 150.00 C 358.97 143.36 362.34 139.52 368.00 139.52 L 382.00 139.53 C 386.11 139.54 387.90 140.26 390.00 142.63 C 391.40 144.11 392.57 145.79 394.00 147.23 L 413.43 168.00 C 415.44 170.22 416.85 173.75 419.00 171.59 C 420.61 169.78 422.03 167.85 423.60 166.00 L 444.00 142.41 C 446.09 140.16 447.51 139.52 450.00 139.52 L 468.00 139.54 C 474.59 139.56 478.28 143.37 478.37 149.00 L 478.36 235.00 Z"/>
+              <path d="M 569.55 261.00 C 566.88 265.78 561.58 269.94 556.00 270.42 L 500.00 270.51 C 496.83 270.53 495.25 270.58 493.65 269.00 C 492.57 267.24 492.55 266.07 492.55 264.00 L 492.55 252.00 C 492.46 246.64 495.00 245.36 499.00 245.27 L 541.00 245.20 C 545.11 244.85 545.19 244.04 545.22 241.00 C 545.17 237.32 544.75 237.31 541.00 237.28 L 508.00 237.26 C 497.58 236.52 490.56 229.03 489.32 220.00 L 489.30 177.00 C 489.37 172.23 491.11 170.21 495.00 170.11 L 510.00 170.04 C 515.20 170.00 516.60 171.96 516.64 176.00 L 516.64 208.00 C 516.63 211.78 517.25 211.63 520.00 211.68 L 540.00 211.72 C 543.84 211.68 545.10 212.00 545.21 209.00 L 545.22 177.00 C 545.22 171.71 546.63 170.02 551.00 170.02 L 566.00 170.04 C 570.74 170.35 572.32 172.24 572.34 176.00 L 570.00 260.36 Z"/>
+            </g>
+            <g class="b-accent" fill-rule="evenodd">
+              <path d="M 342.41 198.00 C 342.41 202.57 340.00 206.34 335.00 206.37 L 309.00 206.35 C 303.26 206.39 300.40 203.65 300.34 199.00 L 300.32 188.00 C 300.35 182.28 303.37 180.00 308.00 179.91 L 334.00 179.94 C 339.99 180.20 342.37 183.05 342.43 188.00 L 342.43 197.00 Z"/>
+              <path d="M 626.96 198.00 C 626.88 203.18 624.36 206.31 619.00 206.37 L 596.00 206.35 C 590.35 206.32 587.50 203.56 587.45 199.00 L 587.47 189.00 C 587.39 182.92 589.88 180.32 595.00 180.00 L 618.00 179.95 C 624.39 180.17 626.83 182.71 626.94 188.00 L 626.92 197.00 Z"/>
+              <path d="M 726.00 242.00 L 661.00 242.07 C 650.46 241.96 640.76 233.81 640.42 224.00 L 640.41 158.00 C 640.73 147.86 649.23 140.23 658.00 139.30 L 726.00 139.20 C 731.24 139.33 732.48 140.95 732.50 145.00 L 732.51 158.00 C 732.48 162.86 730.82 164.63 727.00 164.64 L 671.00 164.64 C 668.03 164.75 667.68 165.01 667.68 167.00 L 667.74 212.00 C 667.80 215.78 668.21 216.19 671.00 216.12 L 725.00 216.17 C 730.39 216.06 732.41 217.67 732.49 222.00 L 732.52 235.00 C 732.51 240.07 730.80 241.96 726.50 242.00 Z"/>
+              <path d="M 771.45 236.00 C 771.42 239.54 770.01 242.11 766.00 242.11 L 750.00 242.11 C 745.18 241.89 743.87 239.55 743.74 236.00 L 743.70 146.00 C 743.67 140.70 745.85 139.24 750.00 139.20 L 816.00 139.22 C 826.20 140.39 834.81 148.41 835.32 158.00 L 835.33 192.00 C 834.44 202.29 826.27 210.66 817.00 211.70 L 775.00 211.74 C 771.29 211.75 771.45 212.26 771.44 215.00 L 771.45 235.00 Z M 807.53 185.00 C 807.55 184.00 807.56 183.00 807.57 182.00 L 807.58 169.00 C 807.53 165.27 807.69 164.79 805.00 164.68 L 775.00 164.62 C 771.23 164.65 771.46 165.27 771.45 168.00 L 771.45 181.00 C 771.46 185.51 771.54 185.66 775.00 185.68 L 807.00 185.68 Z"/>
+              <path d="M 940.60 236.00 C 940.56 239.98 939.32 242.06 935.00 242.06 L 919.00 242.06 C 914.07 241.76 913.13 239.68 913.13 236.00 L 913.20 216.00 C 913.06 212.37 912.55 211.89 910.00 211.83 L 877.00 211.73 C 873.33 211.82 873.45 212.25 873.44 215.00 L 873.43 235.00 C 873.43 239.71 871.91 241.80 868.00 242.01 L 852.00 242.02 C 847.21 241.94 845.91 239.41 845.87 236.00 L 845.80 161.00 C 846.20 156.77 847.80 153.95 850.00 151.65 L 858.00 143.43 C 860.95 140.63 863.60 139.59 867.00 139.29 L 921.00 139.21 C 926.08 139.75 929.51 141.26 932.62 144.00 L 939.50 153.00 C 940.72 155.02 940.53 156.81 940.59 158.00 L 940.62 235.00 Z M 909.00 185.69 C 911.79 185.63 913.15 186.03 913.22 183.00 L 913.17 168.00 C 913.07 164.64 912.25 164.65 910.00 164.65 L 877.00 164.63 C 873.23 164.66 873.43 165.26 873.43 168.00 L 873.44 181.00 C 873.44 185.51 873.54 185.66 877.00 185.67 L 908.00 185.70 Z"/>
+            </g>
+          </svg>
+        </a>
+        <div class="footer-meta">
+          <span id="footerEco">生态插件</span>
+          <span class="footer-dot" aria-hidden="true">/</span>
+          <span>omc-doubaowork-oauth</span>
+        </div>
+      </div>
+      <nav id="footerLinks" class="footer-links" aria-label="Oh My CPA 生态链接">
+        <a id="footSite" href="https://omc.junze.dev/zh/" target="_blank" rel="noopener noreferrer">官网</a>
+        <a id="footDocs" href="https://omc.junze.dev/docs/zh/" target="_blank" rel="noopener noreferrer">文档</a>
+        <a id="footOmcRepo" href="https://github.com/WizisCool/oh-my-cpa" target="_blank" rel="noopener noreferrer">Oh My CPA</a>
+        <a id="footPluginRepo" href="https://github.com/omc-community/omc-doubaowork-oauth" target="_blank" rel="noopener noreferrer">插件仓库</a>
+        <a id="footRegistry" href="https://github.com/omc-community/omc-plugins" target="_blank" rel="noopener noreferrer">插件源</a>
+      </nav>
+    </div>
+  </footer>
+
   <script>
     (function () {
-      var isZh = String(navigator.language || "zh").toLowerCase().indexOf("zh") === 0;
-      var T = isZh ? {
-        title: "豆包工作 · Doubao Work",
-        sub: "打开手机「豆包」App 扫一扫二维码确认登录",
-        overlay: "二维码已过期",
-        save: "保存二维码图片",
-        remaining: function (s) { return "请在 " + s + " 秒内使用豆包 App 扫码确认登录"; },
-        ready: "请使用豆包 App 扫码确认登录",
-        expired: "二维码已过期，请返回控制台点击「重试」生成新二维码。",
-        invalid: "未检测到有效的登录二维码，请从控制台重新发起 Doubao Work 登录。",
-        hint: "扫码并在手机端确认登录后，控制台会自动完成认证并保存凭证；如在手机浏览器打开，可长按或保存二维码后在豆包 App 从相册识别。",
-        privacy: "此页面纯本地解析 URL 片段（#），二维码数据不会上传至任何服务器。"
-      } : {
-        title: "Doubao Work Sign-In",
-        sub: "Scan this QR code with the Doubao mobile app to confirm sign-in",
-        overlay: "QR Code Expired",
-        save: "Save QR Image",
-        remaining: function (s) { return "Scan with the Doubao app within " + s + "s"; },
-        ready: "Scan with the Doubao app to confirm sign-in",
-        expired: "QR code expired. Return to your console and click Retry for a new one.",
-        invalid: "No valid login QR code found. Start a new Doubao Work sign-in from your console.",
-        hint: "After confirming in the Doubao app, your console saves the credential automatically. On mobile, long-press or save the QR image and scan it from your photo library in the Doubao app.",
-        privacy: "Rendered 100% locally from the URL fragment (#); QR data is never sent to any server."
+      var THEME_KEY = "omc-qr-theme";
+      var LANG_KEY = "omc-qr-lang";
+      var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function readStorage(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch (e) {}
+      }
+
+      function storedScheme() {
+        var v = readStorage(THEME_KEY);
+        return v === "light" || v === "dark" ? v : null;
+      }
+
+      function applyScheme(value) {
+        if (schemeMeta) schemeMeta.content = value || "light dark";
+        if (value === "light" || value === "dark") {
+          document.documentElement.dataset.theme = value;
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+      }
+
+      // Two-state theme override: store opposite of rendered scheme, clear when matching system.
+      var themeToggle = document.getElementById("themeToggle");
+      if (themeToggle) {
+        themeToggle.addEventListener("click", function () {
+          var system = systemDark.matches ? "dark" : "light";
+          var current = schemeMeta && (schemeMeta.content === "light" || schemeMeta.content === "dark")
+            ? schemeMeta.content
+            : system;
+          var target = current === "dark" ? "light" : "dark";
+          var override = target === system ? null : target;
+          writeStorage(THEME_KEY, override);
+          applyScheme(override);
+        });
+      }
+
+      window.addEventListener("storage", function (ev) {
+        if (ev.key === THEME_KEY || ev.key === null) applyScheme(storedScheme());
+      });
+
+      var COPY = {
+        zh: {
+          htmlLang: "zh-CN",
+          pageTitle: "Doubao Work 登录 | Oh My CPA",
+          brandHomeAria: "Oh My CPA 官网",
+          siteUrl: "https://omc.junze.dev/zh/",
+          docsUrl: "https://omc.junze.dev/docs/zh/",
+          brandContext: "OAuth 登录",
+          navDocs: "文档",
+          navRegistry: "插件源",
+          navRepoAria: "插件 GitHub 仓库",
+          langToggleText: "EN",
+          langToggleAria: "Switch language to English",
+          themeToDark: "切换到深色主题",
+          themeToLight: "切换到浅色主题",
+          title: "Doubao Work",
+          badgeAria: "Oh My CPA 生态插件",
+          sub: "打开手机「豆包」App 扫一扫二维码确认登录",
+          qrAlt: "Doubao Work 登录二维码",
+          emptyTitle: "等待控制台发起登录",
+          emptyDesc: "请在 Oh My CPA 控制台点击「开始 Doubao Work 登录」",
+          overlayTitle: "二维码已过期",
+          overlaySub: "返回控制台点击重试生成新二维码",
+          save: "保存二维码图片",
+          repoAction: "查看插件仓库与文档",
+          step1: "使用手机「豆包」App 扫码并确认登录，Oh My CPA 控制台会自动完成认证并保存凭证。",
+          step2: "如在手机浏览器打开，可点击上方按钮或长按保存二维码，再在豆包 App 从相册识别。",
+          privacyPrefix: "此页面纯本地解析 URL 片段（",
+          privacySuffix: "），二维码数据不会上传至任何服务器。",
+          footerEco: "生态插件",
+          footerLinksAria: "Oh My CPA 生态链接",
+          footSite: "官网",
+          footDocs: "文档",
+          footPluginRepo: "插件仓库",
+          footRegistry: "插件源",
+          remaining: function (s) { return "请在 " + s + " 秒内使用豆包 App 扫码确认登录"; },
+          ready: "请使用豆包 App 扫码确认登录",
+          warnSoon: "二维码即将过期，请尽快完成扫码确认。",
+          expired: "二维码已过期，请返回控制台点击「重试」生成新二维码。",
+          invalid: "未检测到有效的登录二维码，请从 Oh My CPA 控制台重新发起登录。"
+        },
+        en: {
+          htmlLang: "en",
+          pageTitle: "Doubao Work Sign-In | Oh My CPA",
+          brandHomeAria: "Oh My CPA website",
+          siteUrl: "https://omc.junze.dev/",
+          docsUrl: "https://omc.junze.dev/docs/",
+          brandContext: "OAuth Sign-In",
+          navDocs: "Docs",
+          navRegistry: "Plugins",
+          navRepoAria: "Plugin GitHub repository",
+          langToggleText: "中",
+          langToggleAria: "切换到中文",
+          themeToDark: "Switch to dark theme",
+          themeToLight: "Switch to light theme",
+          title: "Doubao Work",
+          badgeAria: "Oh My CPA ecosystem plugin",
+          sub: "Scan this QR code with the Doubao mobile app to confirm sign-in",
+          qrAlt: "Doubao Work sign-in QR code",
+          emptyTitle: "Start sign-in from your console",
+          emptyDesc: "Open OAuth Management in Oh My CPA and launch Doubao Work login",
+          overlayTitle: "QR Code Expired",
+          overlaySub: "Return to the console and click Retry for a new code",
+          save: "Save QR Image",
+          repoAction: "View Plugin Repository",
+          step1: "Scan with the Doubao app and confirm sign-in; Oh My CPA will finish authentication and save the credential automatically.",
+          step2: "On mobile, save or long-press the QR image, then scan it from your photo library inside the Doubao app.",
+          privacyPrefix: "Decoded 100% locally from the URL fragment (",
+          privacySuffix: "); QR data is never sent to any server.",
+          footerEco: "Ecosystem",
+          footerLinksAria: "Oh My CPA ecosystem links",
+          footSite: "Website",
+          footDocs: "Docs",
+          footPluginRepo: "Plugin Repo",
+          footRegistry: "Registry",
+          remaining: function (s) { return "Scan with the Doubao app within " + s + "s"; },
+          ready: "Scan with the Doubao app to confirm sign-in",
+          warnSoon: "QR code expires soon. Confirm sign-in in the Doubao app.",
+          expired: "QR code expired. Return to your console and click Retry for a new one.",
+          invalid: "No valid login QR code found. Start a new Doubao Work sign-in from Oh My CPA."
+        }
       };
 
-      document.documentElement.lang = isZh ? "zh-CN" : "en";
-      document.title = T.title;
-      document.getElementById("title").textContent = T.title;
-      document.getElementById("sub").textContent = T.sub;
-      document.getElementById("qrOverlay").textContent = T.overlay;
-      document.getElementById("saveBtn").textContent = T.save;
-      document.getElementById("hint").textContent = T.hint;
-      document.getElementById("privacy").textContent = T.privacy;
+      var storedLang = readStorage(LANG_KEY);
+      var lang = storedLang === "zh" || storedLang === "en"
+        ? storedLang
+        : (String(navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+
+      var state = { mode: "empty", left: 0, total: 180, warnedSoon: false };
+      var timerId = 0;
 
       var qrBox = document.getElementById("qrBox");
       var qrImg = document.getElementById("qrImg");
       var statusEl = document.getElementById("status");
+      var statusText = document.getElementById("statusText");
+      var meterTrack = document.getElementById("meterTrack");
+      var meterFill = document.getElementById("meterFill");
       var actionsEl = document.getElementById("actions");
+      var emptyActionsEl = document.getElementById("emptyActions");
       var saveBtn = document.getElementById("saveBtn");
+      var announcer = document.getElementById("liveAnnouncer");
 
-      function showInvalid() {
-        qrBox.className = "qr-box empty";
-        qrImg.style.display = "none";
-        actionsEl.className = "actions hidden";
-        statusEl.textContent = T.invalid;
-        statusEl.className = "status err";
+      function announce(message) {
+        if (!announcer || !message) return;
+        announcer.textContent = "";
+        requestAnimationFrame(function () {
+          announcer.textContent = message;
+        });
       }
+
+      function renderStatus() {
+        var T = COPY[lang];
+        if (state.mode === "empty") {
+          statusEl.className = "status-line is-err";
+          statusText.textContent = T.invalid;
+          meterTrack.hidden = true;
+          return;
+        }
+        if (state.mode === "ready") {
+          statusEl.className = "status-line is-active";
+          statusText.textContent = T.ready;
+          meterTrack.hidden = true;
+          return;
+        }
+        if (state.mode === "expired") {
+          statusEl.className = "status-line is-err";
+          statusText.textContent = T.expired;
+          meterTrack.hidden = false;
+          meterFill.className = "meter-fill is-err";
+          meterFill.style.transform = "scaleX(0)";
+          return;
+        }
+        var isWarn = state.left <= 30;
+        statusEl.className = isWarn ? "status-line is-warn" : "status-line is-active";
+        statusText.textContent = T.remaining(state.left);
+        meterTrack.hidden = false;
+        meterFill.className = isWarn ? "meter-fill is-warn" : "meter-fill";
+        var ratio = Math.max(0, Math.min(1, state.left / state.total));
+        meterFill.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+      }
+
+      function applyLanguage() {
+        var T = COPY[lang];
+        document.documentElement.lang = T.htmlLang;
+        document.title = T.pageTitle;
+        document.getElementById("brandHomeLink").href = T.siteUrl;
+        document.getElementById("brandHomeLink").setAttribute("aria-label", T.brandHomeAria);
+        document.getElementById("footerHomeLink").href = T.siteUrl;
+        document.getElementById("footerHomeLink").setAttribute("aria-label", T.brandHomeAria);
+        document.getElementById("brandContext").textContent = T.brandContext;
+        document.getElementById("navDocs").textContent = T.navDocs;
+        document.getElementById("navDocs").href = T.docsUrl;
+        document.getElementById("navRegistry").textContent = T.navRegistry;
+        document.getElementById("navRepo").setAttribute("aria-label", T.navRepoAria);
+        document.getElementById("langToggle").textContent = T.langToggleText;
+        document.getElementById("langToggle").setAttribute("aria-label", T.langToggleAria);
+        document.getElementById("themeToDark").textContent = T.themeToDark;
+        document.getElementById("themeToLight").textContent = T.themeToLight;
+        document.getElementById("title").textContent = T.title;
+        document.getElementById("omcBadge").setAttribute("aria-label", T.badgeAria);
+        document.getElementById("sub").textContent = T.sub;
+        qrImg.alt = T.qrAlt;
+        document.getElementById("emptyTitle").textContent = T.emptyTitle;
+        document.getElementById("emptyDesc").textContent = T.emptyDesc;
+        document.getElementById("qrOverlayTitle").textContent = T.overlayTitle;
+        document.getElementById("qrOverlaySub").textContent = T.overlaySub;
+        document.getElementById("saveBtnLabel").textContent = T.save;
+        document.getElementById("repoActionLabel").textContent = T.repoAction;
+        document.getElementById("step1").textContent = T.step1;
+        document.getElementById("step2").textContent = T.step2;
+        var privacyEl = document.getElementById("privacy");
+        privacyEl.textContent = "";
+        privacyEl.appendChild(document.createTextNode(T.privacyPrefix));
+        var codeEl = document.createElement("code");
+        codeEl.textContent = "#";
+        privacyEl.appendChild(codeEl);
+        privacyEl.appendChild(document.createTextNode(T.privacySuffix));
+        document.getElementById("footerEco").textContent = T.footerEco;
+        document.getElementById("footerLinks").setAttribute("aria-label", T.footerLinksAria);
+        document.getElementById("footSite").textContent = T.footSite;
+        document.getElementById("footSite").href = T.siteUrl;
+        document.getElementById("footDocs").textContent = T.footDocs;
+        document.getElementById("footDocs").href = T.docsUrl;
+        document.getElementById("footPluginRepo").textContent = T.footPluginRepo;
+        document.getElementById("footRegistry").textContent = T.footRegistry;
+        renderStatus();
+      }
+
+      document.getElementById("langToggle").addEventListener("click", function () {
+        lang = lang === "zh" ? "en" : "zh";
+        writeStorage(LANG_KEY, lang);
+        applyLanguage();
+      });
 
       function decodePngBase64(raw) {
         if (!raw || raw.length > 90000) return "";
@@ -214,36 +1562,65 @@
       } catch (e) {}
 
       if (!imgB64) {
-        showInvalid();
+        state.mode = "empty";
+        qrBox.className = "qr-pad empty";
+        qrImg.style.display = "none";
+        actionsEl.hidden = true;
+        emptyActionsEl.hidden = false;
+        applyLanguage();
+        announce(COPY[lang].invalid);
         return;
       }
 
       var dataURL = "data:image/png;base64," + imgB64;
       qrImg.src = dataURL;
       qrImg.style.display = "block";
-      qrBox.className = "qr-box";
+      qrBox.className = "qr-pad";
       saveBtn.href = dataURL;
-      actionsEl.className = "actions";
+      actionsEl.hidden = false;
+      emptyActionsEl.hidden = true;
 
       if (!expSec || isNaN(expSec)) {
-        statusEl.textContent = T.ready;
+        state.mode = "ready";
+        applyLanguage();
+        announce(COPY[lang].ready);
         return;
       }
+
+      var initialLeft = Math.ceil(expSec - Date.now() / 1000);
+      state.total = Math.max(initialLeft, 180);
 
       function tick() {
         var left = Math.ceil(expSec - Date.now() / 1000);
         if (left <= 0) {
-          qrBox.className = "qr-box expired";
-          actionsEl.className = "actions hidden";
-          statusEl.textContent = T.expired;
-          statusEl.className = "status err";
+          state.mode = "expired";
+          state.left = 0;
+          qrBox.className = "qr-pad expired";
+          actionsEl.hidden = true;
+          emptyActionsEl.hidden = true;
+          renderStatus();
+          announce(COPY[lang].expired);
           return;
         }
-        statusEl.textContent = T.remaining(left);
-        statusEl.className = "status";
-        setTimeout(tick, 1000);
+        state.mode = "counting";
+        state.left = left;
+        renderStatus();
+        if (left <= 30 && !state.warnedSoon) {
+          state.warnedSoon = true;
+          announce(COPY[lang].warnSoon);
+        }
+        timerId = setTimeout(tick, 1000);
       }
+
+      applyLanguage();
       tick();
+      if (state.mode === "counting") {
+        announce(COPY[lang].ready);
+      }
+
+      window.addEventListener("pagehide", function () {
+        if (timerId) clearTimeout(timerId);
+      });
     })();
   </script>
 </body>
