@@ -5,59 +5,79 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <title>Doubao Work OAuth Plugin | Oh My CPA</title>
+  <title>Doubao Work OAuth | Oh My CPA</title>
   <style>
     :root {
       color-scheme: light dark;
+
       --bg-light: #f7f7f8;
-      --bg-dark: #0c0c0d;
+      --bg-dark: #0f0f10;
       --card-light: #fefefe;
-      --card-dark: #141416;
-      --raised-light: #ffffff;
-      --raised-dark: #1b1b1e;
+      --card-dark: #18181a;
+      --well-light: #f1f1f3;
+      --well-dark: #121214;
       --fg-light: #1e1e20;
-      --fg-dark: #e6e6e7;
-      --fg-2-light: #4f4f53;
-      --fg-2-dark: #a9a9ad;
+      --fg-dark: #e3e3e4;
+      --fg-2-light: #525255;
+      --fg-2-dark: #a7a7ab;
       --muted-light: #6b6b70;
-      --muted-dark: #85858a;
+      --muted-dark: #8c8c92;
+      --border-light: #dcdcde;
+      --border-dark: #2a2a2e;
       --accent-light: #1c6ba3;
       --accent-dark: #00a2fb;
       --primary-bg-light: #1b1b1f;
       --primary-bg-dark: #e9ebef;
       --primary-on-light: #fafafa;
       --primary-on-dark: #111113;
+      --shadow-light: rgb(14 14 15 / 0.08);
+      --shadow-dark: rgb(0 0 0 / 0.48);
+      --glow-light: rgb(28 107 163 / 0.09);
+      --glow-dark: rgb(0 162 251 / 0.14);
+      --grid-light: rgb(30 30 32 / 0.045);
+      --grid-dark: rgb(227 227 228 / 0.045);
 
       --bg: var(--bg-light);
       --card: var(--card-light);
-      --raised: var(--raised-light);
+      --well: var(--well-light);
       --fg: var(--fg-light);
       --fg-2: var(--fg-2-light);
       --muted: var(--muted-light);
+      --border: var(--border-light);
       --accent: var(--accent-light);
       --primary-bg: var(--primary-bg-light);
       --primary-on: var(--primary-on-light);
+      --shadow: var(--shadow-light);
+      --glow: var(--glow-light);
+      --grid: var(--grid-light);
 
-      --radius-sm: 4px;
-      --radius-md: 6px;
-      --radius-xl: 12px;
-      --font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      --font-mono: "Sarasa Mono SC", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans:
+        Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono:
+        "Sarasa Mono SC", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      accent-color: var(--accent);
+      scrollbar-color: var(--muted) var(--bg);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: var(--bg-dark);
         --card: var(--card-dark);
-        --raised: var(--raised-dark);
+        --well: var(--well-dark);
         --fg: var(--fg-dark);
         --fg-2: var(--fg-2-dark);
         --muted: var(--muted-dark);
+        --border: var(--border-dark);
         --accent: var(--accent-dark);
         --primary-bg: var(--primary-bg-dark);
         --primary-on: var(--primary-on-dark);
+        --shadow: var(--shadow-dark);
+        --glow: var(--glow-dark);
+        --grid: var(--grid-dark);
       }
     }
 
@@ -65,131 +85,249 @@
       :root {
         --bg: light-dark(var(--bg-light), var(--bg-dark));
         --card: light-dark(var(--card-light), var(--card-dark));
-        --raised: light-dark(var(--raised-light), var(--raised-dark));
+        --well: light-dark(var(--well-light), var(--well-dark));
         --fg: light-dark(var(--fg-light), var(--fg-dark));
         --fg-2: light-dark(var(--fg-2-light), var(--fg-2-dark));
         --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
         --accent: light-dark(var(--accent-light), var(--accent-dark));
         --primary-bg: light-dark(var(--primary-bg-light), var(--primary-bg-dark));
         --primary-on: light-dark(var(--primary-on-light), var(--primary-on-dark));
+        --shadow: light-dark(var(--shadow-light), var(--shadow-dark));
+        --glow: light-dark(var(--glow-light), var(--glow-dark));
+        --grid: light-dark(var(--grid-light), var(--grid-dark));
       }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
+      min-height: 100dvh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
       padding: 24px 16px;
       background: var(--bg);
       color: var(--fg);
       font-family: var(--font-sans);
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.5;
     }
 
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(640px 340px at 50% -48px, var(--glow), transparent 72%),
+        linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px;
+      -webkit-mask-image: radial-gradient(ellipse 620px 520px at 50% 42%, #000 18%, transparent 78%);
+      mask-image: radial-gradient(ellipse 620px 520px at 50% 42%, #000 18%, transparent 78%);
+    }
+
+    header, main, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1, p { margin: 0; }
+    img, svg { display: block; max-width: 100%; }
     a { color: inherit; text-decoration: none; }
+
     :where(a:any-link):focus-visible {
       outline: 2px solid var(--accent);
-      outline-offset: 2px;
+      outline-offset: 3px;
     }
 
     @media (forced-colors: active) {
       :where(a:any-link):focus-visible {
         outline: 2px solid Highlight;
-        outline-offset: 2px;
+        outline-offset: 3px;
       }
-    }
-
-    @media (pointer: coarse) {
-      .btn { min-height: 44px; }
-      .links a { min-height: 36px; display: inline-flex; align-items: center; }
     }
 
     .b-ink { fill: var(--fg); }
     .b-accent { fill: var(--accent); }
 
-    .card {
+    .masthead {
       width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border-radius: var(--radius-xl);
-      box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent),
-        0 8px 24px -10px color-mix(in srgb, #000000 18%, transparent);
-      padding: 24px;
+      max-width: 404px;
       display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .wordmark { height: 15px; width: auto; display: block; }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 20px;
-      padding: 0 6px;
-      border-radius: var(--radius-sm);
-      background: color-mix(in srgb, var(--accent) 12%, transparent);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-      color: var(--accent);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .identity {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .icon-box {
-      width: 44px;
-      height: 44px;
-      padding: 3px;
-      border-radius: var(--radius-md);
-      background: color-mix(in srgb, var(--fg) 5%, transparent);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent);
-      display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
+      gap: 10px 14px;
+    }
+
+    .wordmark {
+      height: 26px;
+      width: auto;
+    }
+
+    .masthead-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
       flex: none;
     }
 
-    .icon-box img { width: 38px; height: 38px; display: block; }
+    .eco-pill {
+      height: 26px;
+      padding: 0 10px 0 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      white-space: nowrap;
+    }
 
-    h1 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
-    .desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .eco-pill svg {
+      width: 13px;
+      height: 13px;
+      flex: none;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      max-width: 404px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent),
+        0 1px 2px var(--shadow),
+        0 16px 36px -16px var(--shadow);
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 24px auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 52%, transparent), transparent);
+      pointer-events: none;
+    }
+
+    .card-head {
+      padding: 20px 22px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 7%, transparent);
+    }
+
+    .plugin-icon {
+      width: 48px;
+      height: 48px;
+      flex: none;
+      aspect-ratio: 1;
+      filter: drop-shadow(0 3px 8px var(--shadow));
+    }
+
+    .head-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 650;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+
+    .oauth-tag {
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--fg) 5%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent);
+    }
+
+    .slug {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .card-body {
+      padding: 18px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .desc {
+      font-size: 13.5px;
+      color: var(--fg-2);
+      line-height: 1.6;
+    }
 
     .actions {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 10px;
     }
 
     .btn {
-      flex: 1 1 150px;
-      min-height: 38px;
-      padding: 0 14px;
-      border-radius: var(--radius-md);
+      width: 100%;
+      min-height: 42px;
+      padding: 0 15px;
+      border-radius: 10px;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      font-size: 13px;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
       font-weight: 550;
-      background: color-mix(in srgb, var(--fg) 6%, var(--raised));
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent);
+      color: var(--fg);
+      background: var(--well);
+      box-shadow: inset 0 0 0 1px var(--border);
+      transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: color-mix(in srgb, var(--fg) 6%, var(--well));
+    }
+
+    .btn:active {
+      transform: translateY(0);
     }
 
     .btn.primary {
@@ -198,69 +336,114 @@
       box-shadow: none;
     }
 
-    .links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      padding-top: 14px;
-      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 8%, transparent);
-      font-size: 12.5px;
-      color: var(--fg-2);
+    .btn.primary:hover {
+      background: var(--primary-bg);
+      opacity: 0.92;
     }
 
-    .links a:hover { color: var(--fg); }
+    .btn-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+    }
+
+    .btn-right {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.72;
+      white-space: nowrap;
+    }
+
+    .foot {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (pointer: coarse) {
+      .btn { min-height: 46px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="top">
-      <a href="https://omc.junze.dev/zh/" target="_blank" rel="noopener noreferrer" aria-label="Oh My CPA 官网">
-        <svg class="wordmark" viewBox="74 131 875 148" width="875" height="148" aria-hidden="true">
-          <g class="b-ink" fill-rule="evenodd">
-            <path d="M 189.65 224.00 C 189.17 234.05 180.11 242.33 170.00 242.00 L 100.00 241.91 C 90.57 240.34 82.85 234.12 82.46 225.00 L 82.39 157.00 C 82.76 147.33 91.51 139.97 100.00 139.56 L 171.00 139.55 C 180.95 139.74 188.93 147.07 189.68 156.00 L 189.74 223.00 Z M 162.43 215.00 C 162.44 214.00 162.44 213.00 162.44 212.00 L 162.43 169.00 C 162.43 164.65 162.44 164.23 159.00 164.18 L 115.00 164.13 C 111.05 164.20 109.75 163.87 109.69 167.00 L 109.69 212.00 C 109.86 216.04 111.10 215.88 114.00 215.90 L 162.00 215.86 Z"/>
-            <path d="M 284.54 236.00 C 284.52 239.66 283.01 242.06 279.00 242.11 L 265.00 241.93 C 259.51 241.90 257.53 240.49 257.50 236.00 L 257.51 197.00 C 257.55 192.61 257.33 192.54 254.00 192.51 L 233.00 192.50 C 228.73 192.50 228.56 192.74 228.55 196.00 L 228.60 235.00 C 228.56 239.80 227.12 241.92 223.00 241.95 L 208.00 241.90 C 202.88 241.85 201.37 239.95 201.35 236.00 L 201.35 146.00 C 201.34 140.58 204.02 139.53 208.00 139.52 L 221.00 139.53 C 224.15 139.54 225.82 139.43 227.45 141.00 C 228.59 142.62 228.63 144.01 228.65 146.00 L 228.62 163.00 C 228.66 166.77 229.22 166.83 232.00 166.81 L 267.00 166.80 C 276.80 168.09 284.49 174.60 284.53 184.00 L 284.54 235.00 Z"/>
-            <path d="M 478.33 236.00 C 478.29 240.05 476.04 242.15 472.00 242.10 L 457.00 241.98 C 451.91 241.76 450.50 239.83 450.49 236.00 L 450.50 183.00 C 450.33 179.34 450.22 179.07 448.41 181.00 L 428.84 202.00 C 426.22 204.82 424.58 205.90 422.00 206.13 L 417.00 206.13 C 410.32 206.12 408.64 202.47 405.00 198.81 L 400.00 193.34 C 397.85 190.84 396.01 188.79 394.00 186.78 L 389.57 182.00 C 387.15 179.45 386.69 179.04 386.67 182.00 L 386.60 235.00 C 386.55 240.48 384.58 242.05 380.00 241.98 L 366.00 241.96 C 360.87 241.95 358.83 240.19 358.83 236.00 L 358.83 150.00 C 358.97 143.36 362.34 139.52 368.00 139.52 L 382.00 139.53 C 386.11 139.54 387.90 140.26 390.00 142.63 C 391.40 144.11 392.57 145.79 394.00 147.23 L 413.43 168.00 C 415.44 170.22 416.85 173.75 419.00 171.59 C 420.61 169.78 422.03 167.85 423.60 166.00 L 444.00 142.41 C 446.09 140.16 447.51 139.52 450.00 139.52 L 468.00 139.54 C 474.59 139.56 478.28 143.37 478.37 149.00 L 478.36 235.00 Z"/>
-            <path d="M 569.55 261.00 C 566.88 265.78 561.58 269.94 556.00 270.42 L 500.00 270.51 C 496.83 270.53 495.25 270.58 493.65 269.00 C 492.57 267.24 492.55 266.07 492.55 264.00 L 492.55 252.00 C 492.46 246.64 495.00 245.36 499.00 245.27 L 541.00 245.20 C 545.11 244.85 545.19 244.04 545.22 241.00 C 545.17 237.32 544.75 237.31 541.00 237.28 L 508.00 237.26 C 497.58 236.52 490.56 229.03 489.32 220.00 L 489.30 177.00 C 489.37 172.23 491.11 170.21 495.00 170.11 L 510.00 170.04 C 515.20 170.00 516.60 171.96 516.64 176.00 L 516.64 208.00 C 516.63 211.78 517.25 211.63 520.00 211.68 L 540.00 211.72 C 543.84 211.68 545.10 212.00 545.21 209.00 L 545.22 177.00 C 545.22 171.71 546.63 170.02 551.00 170.02 L 566.00 170.04 C 570.74 170.35 572.32 172.24 572.34 176.00 L 570.00 260.36 Z"/>
-          </g>
-          <g class="b-accent" fill-rule="evenodd">
-            <path d="M 342.41 198.00 C 342.41 202.57 340.00 206.34 335.00 206.37 L 309.00 206.35 C 303.26 206.39 300.40 203.65 300.34 199.00 L 300.32 188.00 C 300.35 182.28 303.37 180.00 308.00 179.91 L 334.00 179.94 C 339.99 180.20 342.37 183.05 342.43 188.00 L 342.43 197.00 Z"/>
-            <path d="M 626.96 198.00 C 626.88 203.18 624.36 206.31 619.00 206.37 L 596.00 206.35 C 590.35 206.32 587.50 203.56 587.45 199.00 L 587.47 189.00 C 587.39 182.92 589.88 180.32 595.00 180.00 L 618.00 179.95 C 624.39 180.17 626.83 182.71 626.94 188.00 L 626.92 197.00 Z"/>
-            <path d="M 726.00 242.00 L 661.00 242.07 C 650.46 241.96 640.76 233.81 640.42 224.00 L 640.41 158.00 C 640.73 147.86 649.23 140.23 658.00 139.30 L 726.00 139.20 C 731.24 139.33 732.48 140.95 732.50 145.00 L 732.51 158.00 C 732.48 162.86 730.82 164.63 727.00 164.64 L 671.00 164.64 C 668.03 164.75 667.68 165.01 667.68 167.00 L 667.74 212.00 C 667.80 215.78 668.21 216.19 671.00 216.12 L 725.00 216.17 C 730.39 216.06 732.41 217.67 732.49 222.00 L 732.52 235.00 C 732.51 240.07 730.80 241.96 726.50 242.00 Z"/>
-            <path d="M 771.45 236.00 C 771.42 239.54 770.01 242.11 766.00 242.11 L 750.00 242.11 C 745.18 241.89 743.87 239.55 743.74 236.00 L 743.70 146.00 C 743.67 140.70 745.85 139.24 750.00 139.20 L 816.00 139.22 C 826.20 140.39 834.81 148.41 835.32 158.00 L 835.33 192.00 C 834.44 202.29 826.27 210.66 817.00 211.70 L 775.00 211.74 C 771.29 211.75 771.45 212.26 771.44 215.00 L 771.45 235.00 Z M 807.53 185.00 C 807.55 184.00 807.56 183.00 807.57 182.00 L 807.58 169.00 C 807.53 165.27 807.69 164.79 805.00 164.68 L 775.00 164.62 C 771.23 164.65 771.46 165.27 771.45 168.00 L 771.45 181.00 C 771.46 185.51 771.54 185.66 775.00 185.68 L 807.00 185.68 Z"/>
-            <path d="M 940.60 236.00 C 940.56 239.98 939.32 242.06 935.00 242.06 L 919.00 242.06 C 914.07 241.76 913.13 239.68 913.13 236.00 L 913.20 216.00 C 913.06 212.37 912.55 211.89 910.00 211.83 L 877.00 211.73 C 873.33 211.82 873.45 212.25 873.44 215.00 L 873.43 235.00 C 873.43 239.71 871.91 241.80 868.00 242.01 L 852.00 242.02 C 847.21 241.94 845.91 239.41 845.87 236.00 L 845.80 161.00 C 846.20 156.77 847.80 153.95 850.00 151.65 L 858.00 143.43 C 860.95 140.63 863.60 139.59 867.00 139.29 L 921.00 139.21 C 926.08 139.75 929.51 141.26 932.62 144.00 L 939.50 153.00 C 940.72 155.02 940.53 156.81 940.59 158.00 L 940.62 235.00 Z M 909.00 185.69 C 911.79 185.63 913.15 186.03 913.22 183.00 L 913.17 168.00 C 913.07 164.64 912.25 164.65 910.00 164.65 L 877.00 164.63 C 873.23 164.66 873.43 165.26 873.43 168.00 L 873.44 181.00 C 873.44 185.51 873.54 185.66 877.00 185.67 L 908.00 185.70 Z"/>
-          </g>
-        </svg>
-      </a>
-      <span class="badge">
-        <svg viewBox="2 2 60 60" width="11" height="11" aria-hidden="true">
-          <path class="b-ink" d="M 13 2 H 51 A 11 11 0 0 1 62 13 V 30 H 47 V 19 A 2 2 0 0 0 45 17 H 19 A 2 2 0 0 0 17 19 V 45 A 2 2 0 0 0 19 47 H 26 V 62 H 13 A 11 11 0 0 1 2 51 V 13 A 11 11 0 0 1 13 2 Z"/>
-          <path class="b-accent" d="M 47 36 H 62 V 51 A 11 11 0 0 1 51 62 H 32 V 47 H 45 A 2 2 0 0 0 47 45 Z"/>
-        </svg>
-        <span>OMC</span>
-      </span>
-    </div>
+  <header class="masthead">
+    <svg class="wordmark" role="img" aria-label="Oh My CPA" viewBox="74 131 875 148" width="875" height="148">
+      <g class="b-ink" fill-rule="evenodd">
+        <path d="M 189.65 224.00 C 189.17 234.05 180.11 242.33 170.00 242.00 L 100.00 241.91 C 90.57 240.34 82.85 234.12 82.46 225.00 L 82.39 157.00 C 82.76 147.33 91.51 139.97 100.00 139.56 L 171.00 139.55 C 180.95 139.74 188.93 147.07 189.68 156.00 L 189.74 223.00 Z M 162.43 215.00 C 162.44 214.00 162.44 213.00 162.44 212.00 L 162.43 169.00 C 162.43 164.65 162.44 164.23 159.00 164.18 L 115.00 164.13 C 111.05 164.20 109.75 163.87 109.69 167.00 L 109.69 212.00 C 109.86 216.04 111.10 215.88 114.00 215.90 L 162.00 215.86 Z"/>
+        <path d="M 284.54 236.00 C 284.52 239.66 283.01 242.06 279.00 242.11 L 265.00 241.93 C 259.51 241.90 257.53 240.49 257.50 236.00 L 257.51 197.00 C 257.55 192.61 257.33 192.54 254.00 192.51 L 233.00 192.50 C 228.73 192.50 228.56 192.74 228.55 196.00 L 228.60 235.00 C 228.56 239.80 227.12 241.92 223.00 241.95 L 208.00 241.90 C 202.88 241.85 201.37 239.95 201.35 236.00 L 201.35 146.00 C 201.34 140.58 204.02 139.53 208.00 139.52 L 221.00 139.53 C 224.15 139.54 225.82 139.43 227.45 141.00 C 228.59 142.62 228.63 144.01 228.65 146.00 L 228.62 163.00 C 228.66 166.77 229.22 166.83 232.00 166.81 L 267.00 166.80 C 276.80 168.09 284.49 174.60 284.53 184.00 L 284.54 235.00 Z"/>
+        <path d="M 478.33 236.00 C 478.29 240.05 476.04 242.15 472.00 242.10 L 457.00 241.98 C 451.91 241.76 450.50 239.83 450.49 236.00 L 450.50 183.00 C 450.33 179.34 450.22 179.07 448.41 181.00 L 428.84 202.00 C 426.22 204.82 424.58 205.90 422.00 206.13 L 417.00 206.13 C 410.32 206.12 408.64 202.47 405.00 198.81 L 400.00 193.34 C 397.85 190.84 396.01 188.79 394.00 186.78 L 389.57 182.00 C 387.15 179.45 386.69 179.04 386.67 182.00 L 386.60 235.00 C 386.55 240.48 384.58 242.05 380.00 241.98 L 366.00 241.96 C 360.87 241.95 358.83 240.19 358.83 236.00 L 358.83 150.00 C 358.97 143.36 362.34 139.52 368.00 139.52 L 382.00 139.53 C 386.11 139.54 387.90 140.26 390.00 142.63 C 391.40 144.11 392.57 145.79 394.00 147.23 L 413.43 168.00 C 415.44 170.22 416.85 173.75 419.00 171.59 C 420.61 169.78 422.03 167.85 423.60 166.00 L 444.00 142.41 C 446.09 140.16 447.51 139.52 450.00 139.52 L 468.00 139.54 C 474.59 139.56 478.28 143.37 478.37 149.00 L 478.36 235.00 Z"/>
+        <path d="M 569.55 261.00 C 566.88 265.78 561.58 269.94 556.00 270.42 L 500.00 270.51 C 496.83 270.53 495.25 270.58 493.65 269.00 C 492.57 267.24 492.55 266.07 492.55 264.00 L 492.55 252.00 C 492.46 246.64 495.00 245.36 499.00 245.27 L 541.00 245.20 C 545.11 244.85 545.19 244.04 545.22 241.00 C 545.17 237.32 544.75 237.31 541.00 237.28 L 508.00 237.26 C 497.58 236.52 490.56 229.03 489.32 220.00 L 489.30 177.00 C 489.37 172.23 491.11 170.21 495.00 170.11 L 510.00 170.04 C 515.20 170.00 516.60 171.96 516.64 176.00 L 516.64 208.00 C 516.63 211.78 517.25 211.63 520.00 211.68 L 540.00 211.72 C 543.84 211.68 545.10 212.00 545.21 209.00 L 545.22 177.00 C 545.22 171.71 546.63 170.02 551.00 170.02 L 566.00 170.04 C 570.74 170.35 572.32 172.24 572.34 176.00 L 570.00 260.36 Z"/>
+      </g>
+      <g class="b-accent" fill-rule="evenodd">
+        <path d="M 342.41 198.00 C 342.41 202.57 340.00 206.34 335.00 206.37 L 309.00 206.35 C 303.26 206.39 300.40 203.65 300.34 199.00 L 300.32 188.00 C 300.35 182.28 303.37 180.00 308.00 179.91 L 334.00 179.94 C 339.99 180.20 342.37 183.05 342.43 188.00 L 342.43 197.00 Z"/>
+        <path d="M 626.96 198.00 C 626.88 203.18 624.36 206.31 619.00 206.37 L 596.00 206.35 C 590.35 206.32 587.50 203.56 587.45 199.00 L 587.47 189.00 C 587.39 182.92 589.88 180.32 595.00 180.00 L 618.00 179.95 C 624.39 180.17 626.83 182.71 626.94 188.00 L 626.92 197.00 Z"/>
+        <path d="M 726.00 242.00 L 661.00 242.07 C 650.46 241.96 640.76 233.81 640.42 224.00 L 640.41 158.00 C 640.73 147.86 649.23 140.23 658.00 139.30 L 726.00 139.20 C 731.24 139.33 732.48 140.95 732.50 145.00 L 732.51 158.00 C 732.48 162.86 730.82 164.63 727.00 164.64 L 671.00 164.64 C 668.03 164.75 667.68 165.01 667.68 167.00 L 667.74 212.00 C 667.80 215.78 668.21 216.19 671.00 216.12 L 725.00 216.17 C 730.39 216.06 732.41 217.67 732.49 222.00 L 732.52 235.00 C 732.51 240.07 730.80 241.96 726.50 242.00 Z"/>
+        <path d="M 771.45 236.00 C 771.42 239.54 770.01 242.11 766.00 242.11 L 750.00 242.11 C 745.18 241.89 743.87 239.55 743.74 236.00 L 743.70 146.00 C 743.67 140.70 745.85 139.24 750.00 139.20 L 816.00 139.22 C 826.20 140.39 834.81 148.41 835.32 158.00 L 835.33 192.00 C 834.44 202.29 826.27 210.66 817.00 211.70 L 775.00 211.74 C 771.29 211.75 771.45 212.26 771.44 215.00 L 771.45 235.00 Z M 807.53 185.00 C 807.55 184.00 807.56 183.00 807.57 182.00 L 807.58 169.00 C 807.53 165.27 807.69 164.79 805.00 164.68 L 775.00 164.62 C 771.23 164.65 771.46 165.27 771.45 168.00 L 771.45 181.00 C 771.46 185.51 771.54 185.66 775.00 185.68 L 807.00 185.68 Z"/>
+        <path d="M 940.60 236.00 C 940.56 239.98 939.32 242.06 935.00 242.06 L 919.00 242.06 C 914.07 241.76 913.13 239.68 913.13 236.00 L 913.20 216.00 C 913.06 212.37 912.55 211.89 910.00 211.83 L 877.00 211.73 C 873.33 211.82 873.45 212.25 873.44 215.00 L 873.43 235.00 C 873.43 239.71 871.91 241.80 868.00 242.01 L 852.00 242.02 C 847.21 241.94 845.91 239.41 845.87 236.00 L 845.80 161.00 C 846.20 156.77 847.80 153.95 850.00 151.65 L 858.00 143.43 C 860.95 140.63 863.60 139.59 867.00 139.29 L 921.00 139.21 C 926.08 139.75 929.51 141.26 932.62 144.00 L 939.50 153.00 C 940.72 155.02 940.53 156.81 940.59 158.00 L 940.62 235.00 Z M 909.00 185.69 C 911.79 185.63 913.15 186.03 913.22 183.00 L 913.17 168.00 C 913.07 164.64 912.25 164.65 910.00 164.65 L 877.00 164.63 C 873.23 164.66 873.43 165.26 873.43 168.00 L 873.44 181.00 C 873.44 185.51 873.54 185.66 877.00 185.67 L 908.00 185.70 Z"/>
+      </g>
+    </svg>
+    <span class="masthead-sep" aria-hidden="true"></span>
+    <span class="eco-pill">
+      <svg viewBox="2 2 60 60" width="13" height="13" aria-hidden="true">
+        <path class="b-ink" d="M 13 2 H 51 A 11 11 0 0 1 62 13 V 30 H 47 V 19 A 2 2 0 0 0 45 17 H 19 A 2 2 0 0 0 17 19 V 45 A 2 2 0 0 0 19 47 H 26 V 62 H 13 A 11 11 0 0 1 2 51 V 13 A 11 11 0 0 1 13 2 Z"/>
+        <path class="b-accent" d="M 47 36 H 62 V 51 A 11 11 0 0 1 51 62 H 32 V 47 H 45 A 2 2 0 0 0 47 45 Z"/>
+      </svg>
+      <span>官方生态插件</span>
+    </span>
+  </header>
 
-    <div class="identity">
-      <span class="icon-box" aria-hidden="true">
-        <img src="./qr/doubaowork.png" alt="" width="38" height="38">
-      </span>
-      <div>
-        <h1>Doubao Work OAuth</h1>
-        <p class="desc">Oh My CPA 生态插件 · 豆包工作扫码登录静态承载页</p>
+  <main class="card">
+    <div class="card-head">
+      <img class="plugin-icon" src="./logo.png" alt="" width="48" height="48">
+      <div class="head-meta">
+        <div class="title-row">
+          <h1>Doubao Work</h1>
+          <span class="oauth-tag">OAUTH</span>
+        </div>
+        <p class="slug">omc-doubaowork-oauth</p>
       </div>
     </div>
 
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/omc-community/omc-doubaowork-oauth" target="_blank" rel="noopener noreferrer">插件仓库</a>
-      <a class="btn" href="./qr/">扫码承载页</a>
-    </div>
+    <div class="card-body">
+      <p class="desc">由 Oh My CPA 开源生态维护的豆包工作 OAuth 登录插件，适用于 Oh My CPA、CLIProxyAPI 及兼容面板的纯本地扫码认证承载页。</p>
 
-    <nav class="links" aria-label="Oh My CPA 生态链接">
-      <a href="https://omc.junze.dev/zh/" target="_blank" rel="noopener noreferrer">Oh My CPA 官网</a>
-      <a href="https://omc.junze.dev/docs/zh/" target="_blank" rel="noopener noreferrer">文档</a>
-      <a href="https://github.com/WizisCool/oh-my-cpa" target="_blank" rel="noopener noreferrer">Oh My CPA</a>
-      <a href="https://github.com/omc-community/omc-plugins" target="_blank" rel="noopener noreferrer">官方插件源</a>
-    </nav>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/WizisCool/oh-my-cpa" target="_blank" rel="noopener noreferrer">
+          <span class="btn-left">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
+            </svg>
+            <span>Oh My CPA 主仓库</span>
+          </span>
+          <span class="btn-right">WizisCool/oh-my-cpa <span aria-hidden="true">↗</span></span>
+        </a>
+
+        <a class="btn" href="https://github.com/omc-community/omc-doubaowork-oauth" target="_blank" rel="noopener noreferrer">
+          <span class="btn-left">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
+            </svg>
+            <span>插件仓库</span>
+          </span>
+          <span class="btn-right">omc-doubaowork-oauth <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </div>
   </main>
+
+  <footer class="foot">请在控制台点击 Doubao Work OAuth 登录以获取扫码链接</footer>
 </body>
 </html>

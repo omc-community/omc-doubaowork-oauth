@@ -152,15 +152,15 @@ func TestEmbeddedAssetsMatchPublished(t *testing.T) {
 			}
 		}
 	}
-	publishedMark, err := os.ReadFile(filepath.Join("..", "assets", doubaoWorkMark))
+	publishedLogo, err := os.ReadFile(filepath.Join("..", "assets", pluginLogo))
 	if err != nil {
 		t.Fatal(err)
 	}
-	pagesMark, err := os.ReadFile(filepath.Join("..", "pages", "qr", doubaoWorkMark))
+	pagesLogo, err := os.ReadFile(filepath.Join("..", "pages", pluginLogo))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(publishedMark, pagesMark) {
-		t.Fatalf("%s differs between assets/ and pages/qr/", doubaoWorkMark)
+	if !bytes.Equal(publishedLogo, pagesLogo) {
+		t.Fatalf("%s differs between assets/ and pages/", pluginLogo)
 	}
 }

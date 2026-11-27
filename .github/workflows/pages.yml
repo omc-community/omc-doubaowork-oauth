@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - "pages/**"
-      - "assets/doubaowork.png"
+      - "assets/logo.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Verify QR viewer icon matches published asset
-        run: cmp -s assets/doubaowork.png pages/qr/doubaowork.png
+        run: cmp -s assets/logo.png pages/logo.png
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
