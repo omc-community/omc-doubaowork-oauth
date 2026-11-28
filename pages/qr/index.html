@@ -299,7 +299,7 @@
     .brand {
       grid-area: brand;
       align-self: end;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .brand-link {
@@ -334,17 +334,7 @@
       align-self: center;
     }
 
-    .kicker {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: var(--accent);
-      line-height: 1.4;
-    }
-
     h1 {
-      margin-top: 8px;
       font-size: 28px;
       font-weight: 650;
       line-height: 1.24;
@@ -779,9 +769,8 @@
     </header>
 
     <div class="story">
-      <p id="kicker" class="kicker">OH MY CPA / 开源生态插件</p>
       <h1 id="headline">Doubao Work 扫码登录</h1>
-      <p id="lead" class="lead">打开手机「豆包」App 扫描二维码并确认授权，控制台将自动完成凭证接入。本插件由 Oh My CPA 开源生态构建维护，适用于 Oh My CPA、CLIProxyAPI 及兼容管理面板。</p>
+      <p id="lead" class="lead">打开手机「豆包」App 扫描二维码并确认授权，控制台将自动完成凭证接入。本插件由 Oh My CPA 社区维护，兼容 Oh My CPA、CLIProxyAPI 及各类管理面板。</p>
     </div>
 
     <footer class="links">
@@ -857,9 +846,8 @@
         lang: "zh-CN",
         pageTitle: "Doubao Work 登录 | Oh My CPA",
         brandAria: "Oh My CPA 仓库",
-        kicker: "OH MY CPA / 开源生态插件",
         headline: "Doubao Work 扫码登录",
-        lead: "打开手机「豆包」App 扫描二维码并确认授权，控制台将自动完成凭证接入。本插件由 Oh My CPA 开源生态构建维护，适用于 Oh My CPA、CLIProxyAPI 及兼容管理面板。",
+        lead: "打开手机「豆包」App 扫描二维码并确认授权，控制台将自动完成凭证接入。本插件由 Oh My CPA 社区维护，兼容 Oh My CPA、CLIProxyAPI 及各类管理面板。",
         omcRepo: "Oh My CPA 仓库",
         pluginRepo: "插件源码",
         footPrefix: "纯本地 URL ",
@@ -882,9 +870,8 @@
         lang: "en",
         pageTitle: "Doubao Work Sign-In | Oh My CPA",
         brandAria: "Oh My CPA Repository",
-        kicker: "OH MY CPA / ECOSYSTEM PLUGIN",
         headline: "Doubao Work Sign-In",
-        lead: "Scan the QR code with the Doubao app to confirm sign-in; your console will save the credential automatically. Built by the Oh My CPA open-source ecosystem for Oh My CPA, CLIProxyAPI, and compatible panels.",
+        lead: "Scan the QR code with the Doubao app to confirm sign-in; your console will save the credential automatically. Maintained by the Oh My CPA community for Oh My CPA, CLIProxyAPI, and compatible panels.",
         omcRepo: "Oh My CPA Repo",
         pluginRepo: "Plugin Source",
         footPrefix: "Decoded locally from URL ",
@@ -908,7 +895,6 @@
       document.documentElement.lang = T.lang;
       document.title = T.pageTitle;
       document.getElementById("brandLink").setAttribute("aria-label", T.brandAria);
-      document.getElementById("kicker").textContent = T.kicker;
       document.getElementById("headline").textContent = T.headline;
       document.getElementById("lead").textContent = T.lead;
       document.getElementById("omcRepoLabel").textContent = T.omcRepo;
